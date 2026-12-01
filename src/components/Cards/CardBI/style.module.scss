@@ -179,7 +179,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: .85rem 1.15rem;
-  background: #402A10;
+  background: #D98E32;
   border-bottom: 1px solid rgba(217, 142, 50, .22);
 }
 
@@ -188,14 +188,16 @@
 
   h2 {
     margin: .2rem 0 0;
-    font-size: 1rem;
+    font-size: 1.25rem;
     line-height: 1.35;
-    font-weight: 650;
+    font-weight: 800;
+    color: #FFFFFF;
+    text-shadow: #0C0D0C 2px 1px 1px;
   }
 }
 
 .subtitulo {
-  color: #D99C52;
+  color: #FFFFFF;
   font-size: .68rem;
   font-weight: 700;
   letter-spacing: .09em;

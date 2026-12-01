@@ -1,7 +1,7 @@
 @use '@/styles/fontsAndColors' as *;
 
 .section { @include section-padding; background: var(--neutral-light); overflow: hidden; }
-.container { @include container; max-width: 1440px; }
+.container { @include container; max-width: 1917px; }
 .header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-xl); margin-bottom: var(--space-2xl); padding-bottom: var(--space-xl); border-bottom: 1px solid rgba(64, 42, 16, .14); }
 .headerText { @include gold-accent-line; }
 .eyebrow { display: block; color: var(--primary); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: .16em; text-transform: uppercase; margin-bottom: var(--space-sm); }
