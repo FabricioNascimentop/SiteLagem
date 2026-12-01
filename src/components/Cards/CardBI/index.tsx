@@ -17,7 +17,6 @@ type CardBIProps = {
 const PARAM = "painel";
 
 export default function CardBI({ id, titulo, descricao, srcImage, alt, link }: CardBIProps) {
-  console.log(srcImage)
 
   const [modalAberto, setModalAberto] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -166,7 +165,7 @@ export default function CardBI({ id, titulo, descricao, srcImage, alt, link }: C
           >
             <header className={styles.barraModal}>
               <div className={styles.identidadeModal}>
-                <span className={styles.subtitulo}>LAGEM / PAINEL INTERATIVO</span>
+                <span className={styles.subtitulo}>LAGEM · VISUALIZAÇÃO DE DADOS</span>
                 <h2 id={`titulo-modal-${id}`}>{titulo}</h2>
               </div>
               <button type="button" className={styles.fechar} onClick={fecharModal} aria-label="Fechar painel">
@@ -178,7 +177,7 @@ export default function CardBI({ id, titulo, descricao, srcImage, alt, link }: C
               {!iframeCarregado && (
                 <div className={styles.carregando} role="status">
                   <span className={styles.spinner} aria-hidden="true" />
-                  <span>Carregando painel...</span>
+                  <span>Preparando visualização...</span>
                 </div>
               )}
               <iframe
