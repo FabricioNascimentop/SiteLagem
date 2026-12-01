@@ -1,234 +1,337 @@
-/* ==========================================
-   ESTILOS DO CARD
-   ================================---------- */
 .card {
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    text-align: left;
-    cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    width: 100%;
-    padding: 0;
+  min-width: 0;
+  height: 100%;
+  border: 1px solid var(--card-border, #e2e8f0);
+  border-radius: 14px;
+  background: var(--card-background, #fff);
+  overflow: hidden;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 
-    &:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
-    }
-    height: 600px;
+  &:hover {
+    transform: translateY(-3px);
+    border-color: #a5b4fc;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, .08);
+  }
+
+  &:focus-within {
+    border-color: #2563eb;
+  }
+}
+
+.abrirCard {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid #2563eb;
+    outline-offset: -3px;
+  }
 }
 
 .imagemContainer {
-    position: relative;
-    width: 100%;
-    overflow: hidden;
-    background: #f1f5f9;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #e8edf3;
 
-    .imagem {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-    }
-}
-
-.etiqueta {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    background: rgba(15, 23, 42, 0.75);
-    color: #ffffff;
-    padding: 4px 10px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    border-radius: 6px;
-    backdrop-filter: blur(4px);
-}
-
-.conteudo {
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex: 1;
-}
-
-.titulo {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #0f172a;
-}
-
-.descricao {
-    font-size: 0.9rem;
-    color: #64748b;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-.acao {
-    margin-top: auto;
-    padding-top: 12px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #2563eb;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-
-    .seta {
-        transition: transform 0.2s ease;
-    }
-}
-
-.card:hover .seta {
-    transform: translate(2px, -2px);
-}
-
-/* ==========================================
-   ESTILOS DO MODAL (2/3 iframe + texto)
-   ================================---------- */
-.overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.75); // Fundo preto transparente
-    backdrop-filter: blur(4px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    z-index: 1000;
-    animation: fadeIn 0.2s ease-out;
-}
-
-.modal {
-    position: relative;
-    background: rgba(8, 12, 20, 0.96);
-    width: min(92vw, 1280px);
-    height: 90vh;
-    max-height: 1000px;
-    border-radius: 16px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
-    animation: scaleUp 0.2s ease-out;
-}
-
-
-/* O iframe ocupa 2/3 do modal, com respiro ao redor do painel. */
-.iframeModal {
-    flex: 0 0 66.666%;
-    width: 100%;
-    padding: 20px;
-    background: rgba(0, 0, 0, 0.2);
-    overflow: hidden;
-}
-
-.iframe {
+  .imagem {
     display: block;
     width: 100%;
     height: 100%;
-    border: 0;
-    border-radius: 8px;
-    background: #0f172a;
+    object-fit: cover;
+    transition: transform 220ms ease;
+  }
 }
 
-/* Texto abaixo do iframe; o próprio conteúdo rola se não couber na tela. */
-.conteudoModal {
-    flex: 1 1 auto;
-    min-height: 0;
-    padding: 20px 32px 28px;
-    overflow-y: auto;
-    background: transparent;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-
-    .subtitulo {
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        color: #2563eb;
-    }
-
-    h2 {
-        font-size: 1.25rem;
-        font-weight: 700;
-        color: #ffffff;
-        margin: 0;
-    }
-
-    p {
-        font-size: 0.9rem;
-        color: #cbd5e1;
-        line-height: 1.5;
-        margin: 0;
-    }
-    span.DestakTelaCheia{
-        color: #fff;
-        text-align: right;
-        font-size: 14px;
-        position: relative;
-        top: -22px;
-        font-weight: bold;
-    }
+.card:hover .imagem {
+  transform: scale(1.025);
 }
 
-/* Botão de fechar destacado no canto superior direito */
+.fallbackImagem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  width: 100%;
+  height: 100%;
+  color: #64748b;
+  font-size: .9rem;
+
+  span:first-child {
+    font-size: 2rem;
+  }
+}
+
+.etiqueta {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 6px 9px;
+  border-radius: 6px;
+  color: #fff;
+  background: rgba(15, 23, 42, .82);
+  font-size: .72rem;
+  font-weight: 650;
+}
+
+.sobreImagem {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 650;
+  background: rgba(15, 23, 42, .42);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.card:hover .sobreImagem,
+.abrirCard:focus-visible .sobreImagem {
+  opacity: 1;
+}
+
+.conteudo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .7rem;
+  padding: 1.25rem;
+}
+
+.titulo {
+  font-size: 1.1rem;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.descricao {
+  color: #64748b;
+  font-size: .9rem;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.acao {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  margin-top: auto;
+  padding-top: .35rem;
+  color: #1d4ed8;
+  font-weight: 650;
+  font-size: .88rem;
+}
+
+/* Dialog */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(8px, 2vw, 28px);
+  background: rgba(2, 6, 23, .78);
+  backdrop-filter: blur(5px);
+  animation: fadeIn 180ms ease both;
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: min(96vw, 1600px);
+  height: min(94dvh, 1100px);
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #0f172a;
+  color: #f8fafc;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .4);
+  animation: modalIn 200ms ease both;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.barraModal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .85rem 1.15rem;
+  background: #111c31;
+  border-bottom: 1px solid rgba(255, 255, 255, .09);
+}
+
+.identidadeModal {
+  min-width: 0;
+
+  h2 {
+    margin: .2rem 0 0;
+    font-size: 1rem;
+    line-height: 1.35;
+    font-weight: 650;
+  }
+}
+
+.subtitulo {
+  color: #93c5fd;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+}
+
 .fechar {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    z-index: 10;
-    background: rgba(15, 23, 42, 0.8);
-    color: #ffffff;
-    border: none;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    font-size: 1.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    transition: background 0.2s ease, transform 0.2s ease;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, .15);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .07);
+  color: #fff;
+  cursor: pointer;
+  font-size: 1.7rem;
+  line-height: 1;
+  transition: background 150ms ease;
 
-    &:hover {
-        background: #0f172a;
-        transform: scale(1.05);
-    }
+  &:hover {
+    background: rgba(255, 255, 255, .16);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 2px;
+  }
 }
 
+.areaBI {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  background: #0b1220;
+}
 
-/* Animações suaves */
+.iframe {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #0b1220;
+}
+
+.carregando {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .8rem;
+  color: #cbd5e1;
+  font-size: .9rem;
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid rgba(255, 255, 255, .2);
+  border-top-color: #93c5fd;
+  border-radius: 50%;
+  animation: spin 800ms linear infinite;
+}
+
+.descricaoModal {
+  flex: 0 0 auto;
+  padding: .8rem 1.2rem;
+  color: #cbd5e1;
+  font-size: .85rem;
+  line-height: 1.5;
+  background: #111c31;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+}
+
 @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-@keyframes scaleUp {
-    from { transform: scale(0.95); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(.985); }
+  to { opacity: 1; transform: scale(1); }
 }
 
-/* Ajuste responsivo para telas menores (celulares) */
-@media (max-width: 768px) {
-    .modal {
-        width: 100%;
-        height: 92vh;
-    }
-    
-    .iframeModal {
-        flex-basis: 66.666%;
-        padding: 12px;
-    }
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
 
-    .conteudoModal {
-        padding: 16px 20px 24px;
-    }
+@media (max-width: 700px) {
+  .overlay {
+    padding: 0;
+  }
+
+  .modal {
+    width: 100%;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+  }
+
+  .barraModal {
+    padding: .7rem .85rem;
+  }
+
+  .identidadeModal h2 {
+    font-size: .95rem;
+  }
+
+  .descricaoModal {
+    padding: .7rem .9rem;
+    font-size: .8rem;
+  }
+
+  .sobreImagem {
+    opacity: 1;
+    background: rgba(15, 23, 42, .16);
+    align-items: flex-end;
+    padding: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .imagem,
+  .sobreImagem,
+  .fechar {
+    transition: none;
+  }
+
+  .overlay,
+  .modal,
+  .spinner {
+    animation: none;
+  }
 }
