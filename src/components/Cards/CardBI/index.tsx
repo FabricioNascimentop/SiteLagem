@@ -17,6 +17,8 @@ type CardBIProps = {
 const PARAM = "painel";
 
 export default function CardBI({ id, titulo, descricao, srcImage, alt, link }: CardBIProps) {
+  console.log(srcImage)
+
   const [modalAberto, setModalAberto] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [iframeCarregado, setIframeCarregado] = useState(false);

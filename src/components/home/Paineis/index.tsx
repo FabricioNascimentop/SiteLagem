@@ -11,7 +11,7 @@ type Dashboard = {
   url_dashboard: string;
 };
 
-export default function PaineisClient({ dashboards }: { dashboards: Dashboard[] }) {
+export default function Paineis({ dashboards }: { dashboards: Dashboard[] }) {
   if (!dashboards.length) return null;
 
   return (

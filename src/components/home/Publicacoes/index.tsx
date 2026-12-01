@@ -26,9 +26,6 @@ type PropsArtigos = {
     srcDoc: string;
 };
 
-type PublicacoesProps = {
-    Publicacoes: PropsArtigos[];
-};
 
 const tipos: TipoArtigo[] = [
     "Artigo", "Tcc", "Tese", "Dissertação",

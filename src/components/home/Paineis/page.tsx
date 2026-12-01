@@ -1,4 +1,4 @@
-import PaineisClient from "./client";
+import PaineisClient from ".";
 
 type Dashboard = {
   id: number;
