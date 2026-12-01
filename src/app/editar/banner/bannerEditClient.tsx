@@ -5,8 +5,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import type { divulgacoes } from "@/generated/prisma/client"
-import { apagarBanner, criarBanner, editarBanner } from "./actions/CRUD/banner"
-import { uploadBannerImagem } from "./actions/CRUD/uploadImagem"
+import { apagarBanner, criarBanner, editarBanner } from "../../../actions/banner"
+import { uploadBannerImagem } from "@/actions/imagens"
 import styles from "./style.module.scss"
 
 type Banner = divulgacoes

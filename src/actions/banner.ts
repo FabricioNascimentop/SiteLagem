@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { getUsuarioLogado } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-import { criarSlugBanner, lerDadosBanner } from "./validacoes"
+import { criarSlugBanner, lerDadosBanner } from "../actions/validade"
 
 type ActionResult = {
   success: boolean
@@ -86,3 +86,4 @@ export async function apagarBanner(id: number): Promise<ActionResult> {
     return { success: false, message: "Não foi possível excluir o banner." }
   }
 }
+

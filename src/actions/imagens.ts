@@ -6,8 +6,6 @@ import { randomUUID } from "node:crypto"
 import { getUsuarioLogado } from "@/lib/auth"
 
 type UploadResult = { success: boolean; message: string; url?: string }
-
-// Recebe e armazena a imagem no diretório público de banners.
 export async function uploadBannerImagem(formData: FormData): Promise<UploadResult> {
   const usuario = await getUsuarioLogado()
   if (!usuario) return { success: false, message: "Sua sessão expirou. Entre novamente." }
