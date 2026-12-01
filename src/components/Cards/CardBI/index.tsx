@@ -1,155 +1,198 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import styles from "./style.module.scss";
 
-interface TypePropsBI {
-    id: number;
-    titulo: string;
-    descricao: string;
-    srcImage: string;
-    alt: string;
-    link: string
-}
+type CardBIProps = {
+  id: number;
+  titulo: string;
+  descricao: string;
+  srcImage: string;
+  alt: string;
+  link: string;
+};
 
-export default function CardBI({
-    id,
-    titulo,
-    descricao,
-    srcImage,
-    alt,
-    link
-}: TypePropsBI) {
-    const [modalAberto, setModalAberto] = useState(false);
-    const [mounted, setMounted] = useState(false);
+const PARAM = "painel";
 
-    // Garante que o portal só será renderizado no cliente (Next.js SSR safety)
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+export default function CardBI({ id, titulo, descricao, srcImage, alt, link }: CardBIProps) {
+  const [modalAberto, setModalAberto] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [iframeCarregado, setIframeCarregado] = useState(false);
+  const cardRef = useRef<HTMLButtonElement>(null);
+  const modalRef = useRef<HTMLElement>(null);
+  const abriuPeloCard = useRef(false);
 
-    // Fecha o modal com ESC e bloqueia o scroll do fundo.
-    useEffect(() => {
-        if (!modalAberto) return;
+  useEffect(() => setMounted(true), []);
 
-        const fecharComEsc = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
-                setModalAberto(false);
-            }
-        };
+  // Permite links compartilháveis e sincroniza a seleção com o histórico do navegador.
+  useEffect(() => {
+    if (!mounted) return;
 
-        const overflowAnterior = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
+    const sincronizarURL = () => {
+      const selecionado = new URLSearchParams(window.location.search).get(PARAM);
+      setModalAberto(selecionado === String(id));
+    };
 
-        window.addEventListener("keydown", fecharComEsc);
+    sincronizarURL();
+    window.addEventListener("popstate", sincronizarURL);
+    return () => window.removeEventListener("popstate", sincronizarURL);
+  }, [mounted, id]);
 
-        return () => {
-            document.body.style.overflow = overflowAnterior;
-            window.removeEventListener("keydown", fecharComEsc);
-        };
-    }, [modalAberto]);
+  // Foco, Escape e bloqueio de rolagem enquanto o diálogo está ativo.
+  useEffect(() => {
+    if (!modalAberto) return;
 
-    return (
-        <>
-            <button
-                type="button"
-                className={styles.card}
-                onClick={() => setModalAberto(true)}
-                aria-haspopup="dialog"
-                aria-expanded={modalAberto}
-                aria-label={`Ver detalhes de ${titulo}`}
-            >
-                <span className={styles.imagemContainer}>
-                    {srcImage && (
-                        <Image
-                            src={srcImage}
-                            alt={alt}
-                            width={900}
-                            height={400}
-                            sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw"
-                            className={styles.imagem}
-                        />
-                    )}
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    modalRef.current?.focus();
 
-                    <span className={styles.etiqueta}>
-                        Power BI
-                    </span>
-                </span>
+    const lidarComTeclado = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        fecharModal();
+      }
 
-                <span className={styles.conteudo}>
-                    <span className={styles.titulo}>
-                        {titulo}
-                    </span>
+      if (event.key === "Tab" && modalRef.current) {
+        const elementos = modalRef.current.querySelectorAll<HTMLElement>(
+          'button, iframe, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        const focaveis = Array.from(elementos).filter((el) => !el.hasAttribute("disabled"));
+        if (!focaveis.length) return;
 
-                    <span className={styles.descricao}>
-                        {descricao}
-                    </span>
+        const primeiro = focaveis[0];
+        const ultimo = focaveis[focaveis.length - 1];
 
-                    <span className={styles.acao}>
-                        Explorar projeto
-                        <span className={styles.seta} aria-hidden="true">
-                            ↗
-                        </span>
-                    </span>
-                </span>
-            </button>
+        if (event.shiftKey && document.activeElement === primeiro) {
+          event.preventDefault();
+          ultimo.focus();
+        } else if (!event.shiftKey && document.activeElement === ultimo) {
+          event.preventDefault();
+          primeiro.focus();
+        }
+      }
+    };
 
-            {/* Renderiza o modal via Portal diretamente no body para ignorar o overflow/transforms do Swiper */}
-            {mounted && modalAberto && createPortal(
-                <div className={styles.overlay} onClick={() => setModalAberto(false)}>
-                    <section
-                        className={styles.modal}
-                        role="dialog"
-                        aria-modal="true"
-                        aria-labelledby={`titulo-modal-${id}`}
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <button
-                            type="button"
-                            className={styles.fechar}
-                            onClick={() => setModalAberto(false)}
-                            aria-label="Fechar modal"
-                        >
-                            ×
-                        </button>
+    window.addEventListener("keydown", lidarComTeclado);
+    return () => {
+      document.body.style.overflow = overflowAnterior;
+      window.removeEventListener("keydown", lidarComTeclado);
+    };
+  }, [modalAberto]);
 
-                        <div className={styles.iframeModal}>
-                            <iframe
-                                src={link}
-                                title={`Painel de BI: ${titulo}`}
-                                className={styles.iframe}
-                                allowFullScreen
-                            />
-                        </div>
+  useEffect(() => {
+    if (!modalAberto) {
+      if (mounted) cardRef.current?.focus();
+      setIframeCarregado(false);
+    }
+  }, [modalAberto, mounted]);
 
-                        <div className={styles.conteudoModal}>
-                            <span className={styles.DestakTelaCheia}>Clique aqui para ver em tela cheia ↑</span>
-                            <span className={styles.subtitulo}>
-                                PORTFÓLIO / POWER BI
-                            </span>
+  function abrirModal() {
+    abriuPeloCard.current = true;
+    const url = new URL(window.location.href);
+    url.searchParams.set(PARAM, String(id));
+    window.history.pushState({ painel: id }, "", url);
+    setModalAberto(true);
+  }
 
-                            <h2 id={`titulo-modal-${id}`}>
-                                {titulo}
-                            </h2>
+  function fecharModal() {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get(PARAM) === String(id)) {
+      if (abriuPeloCard.current) {
+        abriuPeloCard.current = false;
+        window.history.back();
+      } else {
+        url.searchParams.delete(PARAM);
+        window.history.replaceState(window.history.state, "", url);
+        setModalAberto(false);
+      }
+    } else {
+      setModalAberto(false);
+    }
+  }
 
-                            <p>{descricao}</p>
-
-                            <p>
-                                Explore os indicadores deste painel para conhecer
-                                diferentes aspectos do tema. Os filtros e as
-                                visualizações interativas ajudam a comparar
-                                períodos, localidades e categorias. Navegue
-                                pelas páginas do relatório para consultar os
-                                detalhes, identificar tendências e descobrir
-                                novas perspectivas.
-                            </p>
-                        </div>
-                    </section>
-                </div>,
-                document.body
+  return (
+    <>
+      <article className={styles.card}>
+        <button
+          ref={cardRef}
+          type="button"
+          className={styles.abrirCard}
+          onClick={abrirModal}
+          aria-haspopup="dialog"
+          aria-label={`Explorar painel: ${titulo}`}
+        >
+          <span className={styles.imagemContainer}>
+            {srcImage ? (
+              <Image
+                src={srcImage}
+                alt={alt}
+                width={900}
+                height={506}
+                sizes="(max-width: 680px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                className={styles.imagem}
+              />
+            ) : (
+              <span className={styles.fallbackImagem}>
+                <span aria-hidden="true">▥</span>
+                <span>Prévia indisponível</span>
+              </span>
             )}
-        </>
-    );
+            <span className={styles.etiqueta}>Dashboard interativo</span>
+            <span className={styles.sobreImagem}>Explorar painel <span aria-hidden="true">↗</span></span>
+          </span>
+
+          <span className={styles.conteudo}>
+            <span className={styles.titulo}>{titulo}</span>
+            <span className={styles.descricao}>{descricao || "Consulte o painel interativo para explorar os dados."}</span>
+            <span className={styles.acao}>Explorar painel <span aria-hidden="true">↗</span></span>
+          </span>
+        </button>
+      </article>
+
+      {mounted && modalAberto && createPortal(
+        <div className={styles.overlay} onMouseDown={(event) => {
+          if (event.target === event.currentTarget) fecharModal();
+        }}>
+          <section
+            ref={modalRef}
+            className={styles.modal}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`titulo-modal-${id}`}
+            tabIndex={-1}
+          >
+            <header className={styles.barraModal}>
+              <div className={styles.identidadeModal}>
+                <span className={styles.subtitulo}>LAGEM / PAINEL INTERATIVO</span>
+                <h2 id={`titulo-modal-${id}`}>{titulo}</h2>
+              </div>
+              <button type="button" className={styles.fechar} onClick={fecharModal} aria-label="Fechar painel">
+                <span aria-hidden="true">×</span>
+              </button>
+            </header>
+
+            <div className={styles.areaBI}>
+              {!iframeCarregado && (
+                <div className={styles.carregando} role="status">
+                  <span className={styles.spinner} aria-hidden="true" />
+                  <span>Carregando painel...</span>
+                </div>
+              )}
+              <iframe
+                src={link}
+                title={`Painel interativo: ${titulo}`}
+                className={styles.iframe}
+                allowFullScreen
+                onLoad={() => setIframeCarregado(true)}
+              />
+            </div>
+
+            {descricao && <footer className={styles.descricaoModal}>{descricao}</footer>}
+          </section>
+        </div>,
+        document.body
+      )}
+    </>
+  );
 }
