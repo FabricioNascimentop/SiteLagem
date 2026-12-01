@@ -9,7 +9,8 @@ interface CardArtigoProps {
     resumo: string;
     href?: string;
     keywords?: string[];
-    srcDoc: string
+    srcDoc: string;
+    imagem?: string;
 }
 
 const estilosPorTipo: Record<CardArtigoProps["Tipo"], string> = {
@@ -30,19 +31,21 @@ export default function CardArtigo({
     resumo,
     href = "#",
     keywords = [],
-    srcDoc
-    
+    imagem
 }: CardArtigoProps) {
     const estiloTipo = estilosPorTipo[Tipo] ?? estilosPorTipo.Outro;
 
     return (
-        <article className={`${styles.card} ${estiloTipo}`}>
-            <div className={styles.typeTag}>
-                {Tipo}
-            </div>
+        <article className={`${styles.card} ${estiloTipo} ${imagem ? styles.cardComImagem : ""}`}>
+            {imagem && (
+                <div className={styles.imageWrap}>
+                    <img className={styles.image} src={imagem} alt="" loading="lazy" />
+                </div>
+            )}
 
             <div className={styles.content}>
-                <div className={styles.meta}>
+                <div className={styles.topMeta}>
+                    <span className={styles.typeTag}>{Tipo}</span>
                     <span className={styles.year}>{ano}</span>
                 </div>
 
@@ -50,38 +53,27 @@ export default function CardArtigo({
                     <a href={href}>{titulo}</a>
                 </h3>
 
-                <p className={styles.autores}>{autores}</p>
+                <p className={styles.autores}>{autores.join(", ")}</p>
 
                 <p className={styles.resumo}>{resumo}</p>
 
                 {keywords.length > 0 && (
                     <div className={styles.tags}>
-                        {keywords.map((kw:string) => (
-                            <span key={kw} className={styles.tag}>
-                                {kw}
-                            </span>
+                        {keywords.slice(0, 4).map((kw) => (
+                            <span key={kw} className={styles.tag}>{kw}</span>
                         ))}
                     </div>
                 )}
+
+                <a href={href} className={styles.cta}>
+                    <span>Acessar publicação</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" width="18" height="18" aria-hidden="true">
+                        <path d="M14 3h7v7" />
+                        <path d="M10 14 21 3" />
+                        <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
+                    </svg>
+                </a>
             </div>
-
-            <a href={href} className={styles.cta}>
-                <span>Acessar</span>
-
-                <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    width="16"
-                    height="16"
-                    aria-hidden="true"
-                >
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                    <polyline points="15 3 21 3 21 9" />
-                    <line x1="10" y1="14" x2="21" y2="3" />
-                </svg>
-            </a>
         </article>
     );
 }
