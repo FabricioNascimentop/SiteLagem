@@ -1,6 +1,0 @@
-@use '@/styles/fontsAndColors' as *;
-.section {
-  @include section-padding;
-  max-width: 2400px;
-  margin: auto;
-}
