@@ -85,16 +85,9 @@ export default function CardArtigo({
             {documentoPDF ? (
                 <div
                     className={styles.imageWrap}
-                    style={{
-                        aspectRatio: "0.707",
-                        display: "flex",
-                        justifyContent: "center",
-                        alignItems: "flex-start",
-                        padding: "12px 12px 0"
-                    }}
                     aria-label="Pré-visualização da primeira página do PDF"
                 >
-                    <div style={{ width: "100%", overflow: "hidden" }}>
+                    <div className={styles.pdfPage}>
                         <PdfPrimeiraPagina arquivo={documentoPDF} />
                     </div>
                 </div>
