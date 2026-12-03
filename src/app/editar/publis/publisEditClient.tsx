@@ -1,0 +1,244 @@
+'use client'
+
+import { useMemo, useState, useTransition, type FormEvent } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import type { publicacao } from "@/generated/prisma/client"
+import CardArtigo from "@/components/Cards/CardTrabalho"
+import { criarPublicacao, editarPublicacao, excluirPublicacao } from "@/actions/publicacao"
+import { uploadDocumentoPublicacao } from "@/actions/documentos"
+import styles from "./style.module.scss"
+
+type Publicacao = publicacao
+type Membro = { id: number; nome: string; sobrenome: string | null; tipo_membro: string }
+type Tipo = "Artigo" | "Tcc" | "Tese" | "Dissertacao" | "Outro" | "Materia" | "Livro"
+type Draft = {
+  titulo: string; tipo_publicacao: Tipo; ano: string; status: "RASCUNHO" | "PUBLICADO"
+  autores: string; membros: number[]; resumo: string; keywords: string; url_documento: string
+}
+
+const TIPOS: { value: Tipo; label: string }[] = [
+  { value: "Artigo", label: "Artigo" }, { value: "Tcc", label: "TCC" },
+  { value: "Tese", label: "Tese" }, { value: "Dissertacao", label: "Dissertação" },
+  { value: "Livro", label: "Livro" }, { value: "Materia", label: "Matéria" }, { value: "Outro", label: "Outro" },
+]
+
+function criarDraft(item?: Publicacao | null): Draft {
+  const membros = Array.isArray(item?.membros) ? item.membros.filter((id): id is number => typeof id === "number") : []
+  return {
+    titulo: item?.titulo ?? "", tipo_publicacao: (item?.tipo_publicacao as Tipo) || "Artigo",
+    ano: item?.ano?.toString() ?? "", status: item?.status === "PUBLICADO" ? "PUBLICADO" : "RASCUNHO",
+    autores: item?.autores ?? "", membros, resumo: item?.resumo ?? "",
+    keywords: item?.keywords?.join(", ") ?? "", url_documento: item?.url_documento ?? "",
+  }
+}
+
+function rotuloTipo(tipo: string) {
+  return TIPOS.find((item) => item.value === tipo)?.label ?? tipo
+}
+
+export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { publicacoes: Publicacao[]; membrosDisponiveis: Membro[] }) {
+  const router = useRouter()
+  const [selecionada, setSelecionada] = useState<Publicacao | null>(null)
+  const [criando, setCriando] = useState(false)
+  const [draft, setDraft] = useState<Draft>(() => criarDraft())
+  const [busca, setBusca] = useState("")
+  const [feedback, setFeedback] = useState("")
+  const [isPending, startTransition] = useTransition()
+  const [uploadando, setUploadando] = useState(false)
+  const [arquivoNome, setArquivoNome] = useState("")
+  const [arquivoTamanho, setArquivoTamanho] = useState("")
+
+  const listaFiltrada = useMemo(() => {
+    const termo = busca.trim().toLocaleLowerCase("pt-BR")
+    if (!termo) return publicacoes
+    return publicacoes.filter((item) => {
+      const nomesMembros = membrosDisponiveis.filter((m) => (Array.isArray(item.membros) ? item.membros : []).includes(m.id))
+        .map((m) => `${m.nome} ${m.sobrenome ?? ""}`).join(" ")
+      return [item.titulo, item.autores ?? "", nomesMembros].join(" ").toLocaleLowerCase("pt-BR").includes(termo)
+    })
+  }, [publicacoes, busca, membrosDisponiveis])
+
+  function atualizar<K extends keyof Draft>(campo: K, valor: Draft[K]) {
+    setDraft((atual) => ({ ...atual, [campo]: valor }))
+  }
+
+  function selecionarPublicacao(item: Publicacao) {
+    setSelecionada(item); setCriando(false); setDraft(criarDraft(item)); setFeedback("")
+    setArquivoNome(""); setArquivoTamanho("")
+  }
+
+  function novaPublicacao() {
+    setSelecionada(null); setCriando(true); setDraft(criarDraft()); setFeedback("")
+    setArquivoNome(""); setArquivoTamanho("")
+  }
+
+  function cancelar() {
+    setSelecionada(null); setCriando(false); setDraft(criarDraft()); setFeedback("")
+    setArquivoNome(""); setArquivoTamanho("")
+  }
+
+  async function enviarPDF(arquivo?: File) {
+    if (!arquivo) return
+    setFeedback("")
+    if (arquivo.type !== "application/pdf") { setFeedback("Selecione um arquivo PDF."); return }
+    setUploadando(true)
+    const dados = new FormData(); dados.set("arquivo", arquivo)
+    try {
+      const resultado = await uploadDocumentoPublicacao(dados)
+      setFeedback(resultado.message)
+      if (resultado.success && resultado.url) {
+        atualizar("url_documento", resultado.url)
+        setArquivoNome(arquivo.name)
+        setArquivoTamanho(arquivo.size < 1024 * 1024 ? `${(arquivo.size / 1024).toFixed(1)} KB` : `${(arquivo.size / 1024 / 1024).toFixed(2)} MB`)
+      }
+    } catch { setFeedback("Falha ao enviar o PDF.") }
+    finally { setUploadando(false) }
+  }
+
+  function salvar(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const dados = new FormData()
+    dados.set("titulo", draft.titulo); dados.set("tipo_publicacao", draft.tipo_publicacao)
+    dados.set("ano", draft.ano); dados.set("status", draft.status); dados.set("autores", draft.autores)
+    dados.set("membros", JSON.stringify(draft.membros)); dados.set("resumo", draft.resumo)
+    dados.set("keywords", draft.keywords); dados.set("url_documento", draft.url_documento)
+
+    startTransition(async () => {
+      const resultado = selecionada ? await editarPublicacao(selecionada.id, dados) : await criarPublicacao(dados)
+      setFeedback(resultado.message)
+      if (resultado.success) {
+        setSelecionada(null); setCriando(false); setDraft(criarDraft())
+        router.refresh()
+      }
+    })
+  }
+
+  function excluir(id: number) {
+    if (!window.confirm("Tem certeza que deseja excluir esta publicação? Essa ação não pode ser desfeita.")) return
+    startTransition(async () => {
+      const resultado = await excluirPublicacao(id)
+      setFeedback(resultado.message)
+      if (resultado.success) {
+        if (selecionada?.id === id) cancelar()
+        router.refresh()
+      }
+    })
+  }
+
+  const editorAtivo = criando || selecionada !== null
+  const autoresPreview = [
+    ...draft.autores.split(",").map((nome) => nome.trim()).filter(Boolean),
+    ...membrosDisponiveis.filter((m) => draft.membros.includes(m.id)).map((m) => `${m.nome} ${m.sobrenome ?? ""}`.trim()),
+  ]
+  const tipoPreview = draft.tipo_publicacao === "Dissertacao" ? "Dissertação" : draft.tipo_publicacao === "Materia" ? "Matéria" : draft.tipo_publicacao
+
+  return (
+    <main className={styles.main}>
+      <header className={styles.header}>
+        <Link href="/editar" className={styles.voltar}>← Painel</Link>
+        <div className={styles.headerTitulo}><span>LAGEM</span><i /><span>GERENCIAR PUBLICAÇÕES</span></div>
+        <span className={styles.contador}>{publicacoes.length} {publicacoes.length === 1 ? "publicação" : "publicações"}</span>
+      </header>
+
+      <section className={styles.workspace}>
+        <aside className={styles.listaPainel}>
+          <div className={styles.listaTopo}>
+            <div><span className={styles.sobretitulo}>PRODUÇÃO CIENTÍFICA</span><h1>Publicações</h1><p>Selecione uma publicação para editar.</p></div>
+            <button type="button" className={styles.novoBotao} onClick={novaPublicacao}><span>+</span> Nova</button>
+          </div>
+
+          <label className={styles.busca}>
+            <span aria-hidden="true">⌕</span>
+            <input value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar por título ou autor..." aria-label="Buscar por título ou autor" />
+            {busca && <button type="button" onClick={() => setBusca("")} aria-label="Limpar busca">×</button>}
+          </label>
+
+          <div className={styles.listaCards}>
+            {listaFiltrada.length === 0 ? <div className={styles.listaVazia}><span>—</span><p>{busca ? "Nenhuma publicação encontrada." : "Nenhuma publicação cadastrada."}</p></div> :
+              listaFiltrada.map((item) => (
+                <article key={item.id} className={`${styles.publicacaoItem} ${selecionada?.id === item.id ? styles.publicacaoAtiva : ""}`}>
+                  <button type="button" className={styles.publicacaoSelecionar} onClick={() => selecionarPublicacao(item)} aria-pressed={selecionada?.id === item.id}>
+                    <span className={styles.itemTipo}>{rotuloTipo(item.tipo_publicacao)}</span>
+                    <strong>{item.titulo}</strong>
+                    <span className={styles.itemMeta}>{item.ano ?? "Ano não informado"} <i /> <span className={item.status === "PUBLICADO" ? styles.statusPublicado : styles.statusRascunho}><b />{item.status === "PUBLICADO" ? "Publicado" : "Rascunho"}</span></span>
+                  </button>
+                  <div className={styles.acoesItem}>
+                    <button type="button" onClick={() => selecionarPublicacao(item)} disabled={isPending} aria-label={`Editar ${item.titulo}`} title="Editar">✎</button>
+                    <button type="button" onClick={() => excluir(item.id)} disabled={isPending} aria-label={`Excluir ${item.titulo}`} title="Excluir">×</button>
+                  </div>
+                </article>
+              ))
+            }
+          </div>
+          <div className={styles.listaRodape}><i /> Rascunhos ficam visíveis apenas neste painel.</div>
+        </aside>
+
+        <section className={styles.editorPainel}>
+          {!editorAtivo ? (
+            <div className={styles.editorVazio}>
+              <div className={styles.iconeVazio}>▤</div><span className={styles.sobretitulo}>EDITOR DE CONTEÚDO</span>
+              <h2>Escolha uma publicação</h2><p>Selecione um item na lista ao lado para editar, ou crie uma nova publicação.</p>
+              <button type="button" className={styles.botaoPrimario} onClick={novaPublicacao}>+ Cadastrar publicação</button>
+            </div>
+          ) : (
+            <div className={styles.editorConteudo} key={selecionada?.id ?? "nova"}>
+              <div className={styles.editorTopo}>
+                <div><span className={styles.sobretitulo}>{criando ? "NOVO CONTEÚDO" : "EDITANDO PUBLICAÇÃO"}</span><h2>{criando ? "Nova publicação" : selecionada?.titulo}</h2><p>{criando ? "Preencha os dados e escolha se deseja salvar como rascunho ou publicar." : "As alterações na página pública dependem do status selecionado."}</p></div>
+                <span className={styles.editorTag}>{criando ? "NOVA" : `#${selecionada?.id}`}</span>
+              </div>
+
+              <form className={styles.formulario} onSubmit={salvar}>
+                <section className={styles.grupo}>
+                  <div className={styles.grupoTitulo}><span>01</span><div><h3>Informações principais</h3><p>Identificação e visibilidade da publicação</p></div></div>
+                  <div className={styles.campo}><label htmlFor="titulo">Título <b>*</b></label><input id="titulo" value={draft.titulo} onChange={(e) => atualizar("titulo", e.target.value)} required maxLength={240} placeholder="Título da publicação" /></div>
+                  <div className={styles.duasColunas}>
+                    <div className={styles.campo}><label htmlFor="tipo_publicacao">Tipo de publicação <b>*</b></label><select id="tipo_publicacao" value={draft.tipo_publicacao} onChange={(e) => atualizar("tipo_publicacao", e.target.value as Tipo)}>{TIPOS.map((tipo) => <option key={tipo.value} value={tipo.value}>{tipo.label}</option>)}</select></div>
+                    <div className={styles.campo}><label htmlFor="ano">Ano</label><input id="ano" type="number" min="1900" max={new Date().getFullYear() + 1} value={draft.ano} onChange={(e) => atualizar("ano", e.target.value)} placeholder="Ex.: 2026" /></div>
+                  </div>
+                  <div className={styles.campo}><label htmlFor="status">Status de publicação</label><select id="status" value={draft.status} onChange={(e) => atualizar("status", e.target.value as Draft["status"])}><option value="RASCUNHO">Rascunho — somente no painel</option><option value="PUBLICADO">Publicado — exibir na página pública</option></select><small>Salvar não publica automaticamente. A visibilidade depende desta escolha.</small></div>
+                </section>
+
+                <section className={styles.grupo}>
+                  <div className={styles.grupoTitulo}><span>02</span><div><h3>Autoria</h3><p>Autores externos e membros vinculados ao LAGEM</p></div></div>
+                  <div className={styles.campo}><label htmlFor="autores">Autores</label><input id="autores" value={draft.autores} onChange={(e) => atualizar("autores", e.target.value)} placeholder="Separe os nomes por vírgula" /><small>Use este campo para autores que não estão cadastrados como membros.</small></div>
+                  <div className={styles.campo}><span className={styles.label}>Membros vinculados ao LAGEM</span>
+                    {membrosDisponiveis.length === 0 ? <small>Nenhum membro ativo cadastrado.</small> :
+                      <div className={styles.membrosGrid}>{membrosDisponiveis.map((membro) => <label key={membro.id} className={styles.membroOpcao}><input type="checkbox" checked={draft.membros.includes(membro.id)} onChange={(e) => atualizar("membros", e.target.checked ? [...draft.membros, membro.id] : draft.membros.filter((id) => id !== membro.id))} /><span>{membro.nome} {membro.sobrenome ?? ""}<small>{membro.tipo_membro}</small></span></label>)}</div>}
+                  </div>
+                </section>
+
+                <section className={styles.grupo}>
+                  <div className={styles.grupoTitulo}><span>03</span><div><h3>Conteúdo</h3><p>Resumo e indexação da produção</p></div></div>
+                  <div className={styles.campo}><label htmlFor="resumo">Resumo</label><textarea id="resumo" rows={5} maxLength={3000} value={draft.resumo} onChange={(e) => atualizar("resumo", e.target.value)} placeholder="Apresente brevemente o conteúdo da publicação..." /></div>
+                  <div className={styles.campo}><label htmlFor="keywords">Palavras-chave</label><input id="keywords" value={draft.keywords} onChange={(e) => atualizar("keywords", e.target.value)} placeholder="Amazônia, mineração, desenvolvimento regional" /><small>Separe as palavras-chave por vírgulas.</small></div>
+                </section>
+
+                <section className={styles.grupo}>
+                  <div className={styles.grupoTitulo}><span>04</span><div><h3>Documento</h3><p>Arquivo PDF ou endereço externo</p></div></div>
+                  <div className={styles.campo}><label htmlFor="documento">Enviar PDF</label><input id="documento" type="file" accept="application/pdf,.pdf" onChange={(e) => enviarPDF(e.target.files?.[0])} disabled={uploadando || isPending} /><small>PDF de até 20 MB. O arquivo é armazenado em public/documentos.</small></div>
+                  {(arquivoNome || arquivoTamanho) && <div className={styles.arquivoInfo}><strong>{arquivoNome}</strong><span>{arquivoTamanho}</span></div>}
+                  <div className={styles.campo}><label htmlFor="url_documento">URL externa ou caminho do PDF</label><input id="url_documento" value={draft.url_documento} onChange={(e) => atualizar("url_documento", e.target.value)} placeholder="https://... ou /documentos/arquivo.pdf" /></div>
+                  {draft.url_documento && <div className={styles.documentoPreview}><span>DOCUMENTO ASSOCIADO</span><strong>{draft.url_documento.split("/").pop()}</strong><a href={draft.url_documento} target="_blank" rel="noreferrer">Abrir documento ↗</a></div>}
+                </section>
+
+                <section className={styles.preview}>
+                  <div className={styles.previewTopo}><div><span className={styles.sobretitulo}>VISUALIZAÇÃO</span><h3>Prévia do cartão</h3></div><span>Atualizada em tempo real</span></div>
+                  <div className={styles.previewCard}>
+                    <CardArtigo titulo={draft.titulo || "Título da publicação"} autores={autoresPreview.length ? autoresPreview : ["Autores da publicação"]} ano={draft.ano || "Ano"} Tipo={tipoPreview as "Artigo" | "Tcc" | "Tese" | "Dissertação" | "Outro" | "Matéria" | "Livro"} resumo={draft.resumo || "O resumo da publicação aparecerá nesta área."} href={draft.url_documento || "#"} keywords={draft.keywords.split(",").map((item) => item.trim()).filter(Boolean)} srcDoc={draft.url_documento} />
+                  </div>
+                </section>
+
+                {feedback && <p className={styles.feedback} role="status">{feedback}</p>}
+                <div className={styles.formRodape}>
+                  <span><i /> O status selecionado determina a visibilidade.</span>
+                  <div><button type="button" className={styles.cancelarBotao} onClick={cancelar} disabled={isPending || uploadando}>Cancelar</button><button type="submit" className={styles.botaoPrimario} disabled={isPending || uploadando}>{isPending ? "Salvando..." : criando ? "Salvar publicação" : "Salvar alterações"}</button></div>
+                </div>
+              </form>
+            </div>
+          )}
+        </section>
+      </section>
+    </main>
+  )
+}
