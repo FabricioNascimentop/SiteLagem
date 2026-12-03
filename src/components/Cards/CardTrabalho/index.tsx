@@ -1,3 +1,6 @@
+"use client";
+
+import dynamic from "next/dynamic";
 import styles from "./style.module.scss";
 
 interface CardArtigoProps {
@@ -23,6 +26,46 @@ const estilosPorTipo: Record<CardArtigoProps["Tipo"], string> = {
     Livro: styles.tipoLivro
 };
 
+// O React-PDF depende do navegador. O dynamic com ssr:false evita
+// que o PDF.js seja executado durante a renderização no servidor.
+const PdfPrimeiraPagina = dynamic(
+    () =>
+        import("react-pdf").then(({ Document, Page, pdfjs }) => {
+            pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+                "pdfjs-dist/build/pdf.worker.min.mjs",
+                import.meta.url
+            ).toString();
+
+            return function PdfPreview({ arquivo }: { arquivo: string }) {
+                return (
+                    <Document
+                        file={arquivo}
+                        loading={<span>Carregando prévia...</span>}
+                        error={<span>Prévia do PDF indisponível</span>}
+                    >
+                        <Page
+                            pageNumber={1}
+                            width={560}
+                            renderTextLayer={false}
+                            renderAnnotationLayer={false}
+                            canvasRef={(canvas) => {
+                                if (canvas) {
+                                    canvas.style.width = "100%";
+                                    canvas.style.height = "auto";
+                                    canvas.style.display = "block";
+                                }
+                            }}
+                        />
+                    </Document>
+                );
+            };
+        }),
+    {
+        ssr: false,
+        loading: () => <span>Carregando prévia...</span>
+    }
+);
+
 export default function CardArtigo({
     titulo,
     autores,
@@ -31,17 +74,37 @@ export default function CardArtigo({
     resumo,
     href = "#",
     keywords = [],
+    srcDoc,
     imagem
 }: CardArtigoProps) {
     const estiloTipo = estilosPorTipo[Tipo] ?? estilosPorTipo.Outro;
+    const documentoPDF = typeof srcDoc === "string" && srcDoc.trim().length > 0
+        ? srcDoc.trim()
+        : null;
 
     return (
-        <article className={`${styles.card} ${estiloTipo} ${imagem ? styles.cardComImagem : ""}`}>
-            {imagem && (
+        <article className={`${styles.card} ${estiloTipo} ${documentoPDF || imagem ? styles.cardComImagem : ""}`}>
+            {documentoPDF ? (
+                <div
+                    className={styles.imageWrap}
+                    style={{
+                        aspectRatio: "0.707",
+                        display: "flex",
+                        justifyContent: "center",
+                        alignItems: "flex-start",
+                        padding: "12px 12px 0"
+                    }}
+                    aria-label="Pré-visualização da primeira página do PDF"
+                >
+                    <div style={{ width: "100%", overflow: "hidden" }}>
+                        <PdfPrimeiraPagina arquivo={documentoPDF} />
+                    </div>
+                </div>
+            ) : imagem ? (
                 <div className={styles.imageWrap}>
                     <img className={styles.image} src={imagem} alt="" loading="lazy" />
                 </div>
-            )}
+            ) : null}
 
             <div className={styles.content}>
                 <div className={styles.topMeta}>
