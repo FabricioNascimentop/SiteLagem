@@ -139,3 +139,130 @@
     scroll-behavior: auto;
   }
 }
+
+
+/* Expansão progressiva dos painéis */
+.gridWrap {
+  position: relative;
+}
+
+.grid {
+  animation: aparecerGrid .35s ease both;
+}
+
+.gridExpandido {
+  animation: aparecerGrid .4s ease both;
+}
+
+@keyframes aparecerGrid {
+  from {
+    opacity: .75;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ExpandirGrid {
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 180px;
+  padding: 30px 20px 18px;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, .72) 45%,
+    var(--neutral-light) 100%
+  );
+  pointer-events: none;
+}
+
+.BtnExpandirGrid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 24px;
+  color: var(--primary-dark);
+  background: rgba(255, 255, 255, .97);
+  border: 1px solid var(--primary-dark);
+  border-radius: var(--radius-full);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  transition:
+    background var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+  pointer-events: auto;
+
+  span:first-child {
+    font-size: 1.25rem;
+    line-height: 1;
+    transition: transform var(--transition-fast);
+  }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+
+    span:first-child {
+      transform: translateY(2px);
+    }
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--primary-light);
+    outline-offset: 3px;
+  }
+}
+
+.ExpandirGridExpandido {
+  position: static;
+  min-height: auto;
+  padding: var(--space-xl) 0 var(--space-sm);
+  background: transparent;
+  pointer-events: auto;
+
+  .BtnExpandirGrid:hover span:first-child {
+    transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 600px) {
+  .ExpandirGrid {
+    min-height: 150px;
+    padding: 20px 12px 12px;
+  }
+
+  .ExpandirGridExpandido {
+    min-height: auto;
+    padding: var(--space-lg) 0 var(--space-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid,
+  .gridExpandido {
+    animation: none;
+  }
+
+  .BtnExpandirGrid,
+  .BtnExpandirGrid span:first-child {
+    transition: none;
+  }
+}
