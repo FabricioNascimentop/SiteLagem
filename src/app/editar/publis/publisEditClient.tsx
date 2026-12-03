@@ -49,6 +49,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
   const [arquivoNome, setArquivoNome] = useState("")
   const [arquivoTamanho, setArquivoTamanho] = useState("")
   const [arquivoSelecionado, setArquivoSelecionado] = useState<File | null>(null)
+  const [chaveInputPDF, setChaveInputPDF] = useState(0)
 
   const listaFiltrada = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase("pt-BR")
@@ -66,7 +67,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
 
   function selecionarPublicacao(item: Publicacao) {
     setSelecionada(item); setCriando(false); setDraft(criarDraft(item)); setFeedback("")
-    setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null)
+    setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null); setChaveInputPDF((valor) => valor + 1)
   }
 
   function novaPublicacao() {
@@ -98,7 +99,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
         atualizar("url_documento", resultado.url)
         setArquivoNome(arquivoSelecionado.name)
         setArquivoTamanho(arquivoSelecionado.size < 1024 * 1024 ? `${(arquivoSelecionado.size / 1024).toFixed(1)} KB` : `${(arquivoSelecionado.size / 1024 / 1024).toFixed(2)} MB`)
-        setArquivoSelecionado(null)
+        setArquivoSelecionado(null); setChaveInputPDF((valor) => valor + 1)
       }
     } catch { setFeedback("Falha ao enviar o PDF.") }
     finally { setUploadando(false) }
@@ -250,8 +251,8 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
 
                 <section className={styles.grupo}>
                   <div className={styles.grupoTitulo}><span>04</span><div><h3>Documento</h3><p>Arquivo PDF ou endereço externo</p></div></div>
-                  <div className={styles.campo}><label htmlFor="documento">Arquivo PDF</label><input id="documento" type="file" accept="application/pdf,.pdf" onChange={(e) => selecionarPDF(e.target.files?.[0])} disabled={uploadando || isPending} /><small>Selecione um PDF de até 20 MB. A validação acontece antes do envio.</small>
-                    {arquivoSelecionado && <div className={styles.uploadAcao}><strong>{arquivoSelecionado.name}</strong><button type="button" className={styles.botaoPrimario} onClick={enviarPDF} disabled={uploadando || isPending}>{uploadando ? "Validando e enviando..." : "Enviar arquivo"}</button></div>}
+                  <div className={styles.campo}><label htmlFor="documento">Arquivo PDF</label><input key={chaveInputPDF} id="documento" type="file" accept="application/pdf,.pdf" onChange={(e) => selecionarPDF(e.target.files?.[0])} disabled={uploadando || isPending} /><small>Selecione um PDF de até 20 MB. A validação acontece antes do envio.</small>
+                    {arquivoSelecionado && <div className={styles.uploadAcao}><strong>{arquivoSelecionado.name}</strong><div><button type="button" className={styles.cancelarBotao} onClick={() => { setArquivoSelecionado(null); setChaveInputPDF((valor) => valor + 1); setFeedback("") }} disabled={uploadando}>Remover</button><button type="button" className={styles.botaoPrimario} onClick={enviarPDF} disabled={uploadando || isPending}>{uploadando ? "Validando e enviando..." : "Enviar arquivo"}</button></div></div>}
                   </div>
                   {(arquivoNome || arquivoTamanho) && <div className={styles.arquivoInfo}><strong>{arquivoNome}</strong><span>{arquivoTamanho}</span></div>}
                   <div className={styles.campo}><label htmlFor="url_documento">URL externa ou caminho do PDF</label><input id="url_documento" value={draft.url_documento} onChange={(e) => atualizar("url_documento", e.target.value)} placeholder="https://... ou /documentos/arquivo.pdf" /></div>
