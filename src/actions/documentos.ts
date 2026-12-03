@@ -16,6 +16,10 @@ export async function uploadDocumentoPublicacao(formData: FormData): Promise<Upl
   if (arquivo.type !== "application/pdf" || !arquivo.name.toLowerCase().endsWith(".pdf")) {
     return { success: false, message: "Formato inválido. Envie um arquivo PDF." }
   }
+  const assinatura = new TextDecoder().decode(await arquivo.slice(0, 5).arrayBuffer())
+  if (assinatura !== "%PDF-") {
+    return { success: false, message: "O arquivo selecionado não possui uma assinatura PDF válida." }
+  }
   if (arquivo.size <= 0 || arquivo.size > 20 * 1024 * 1024) {
     return { success: false, message: "O PDF deve ter no máximo 20 MB." }
   }
