@@ -108,7 +108,8 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
       const resultado = selecionada ? await editarPublicacao(selecionada.id, dados) : await criarPublicacao(dados)
       setFeedback(resultado.message)
       if (resultado.success) {
-        setSelecionada(null); setCriando(false); setDraft(criarDraft())
+        // Mantém o editor aberto e o feedback visível; no cadastro, limpa o formulário para outro registro.
+        if (!selecionada) setDraft(criarDraft())
         router.refresh()
       }
     })
@@ -118,11 +119,12 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
     if (!window.confirm("Tem certeza que deseja excluir esta publicação? Essa ação não pode ser desfeita.")) return
     startTransition(async () => {
       const resultado = await excluirPublicacao(id)
-      setFeedback(resultado.message)
-      if (resultado.success) {
-        if (selecionada?.id === id) cancelar()
-        router.refresh()
+      if (resultado.success && selecionada?.id === id) {
+        setSelecionada(null); setCriando(false); setDraft(criarDraft())
+        setArquivoNome(""); setArquivoTamanho("")
       }
+      setFeedback(resultado.message)
+      if (resultado.success) router.refresh()
     })
   }
 
@@ -184,7 +186,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
           ) : (
             <div className={styles.editorConteudo} key={selecionada?.id ?? "nova"}>
               <div className={styles.editorTopo}>
-                <div><span className={styles.sobretitulo}>{criando ? "NOVO CONTEÚDO" : "EDITANDO PUBLICAÇÃO"}</span><h2>{criando ? "Nova publicação" : selecionada?.titulo}</h2><p>{criando ? "Preencha os dados e escolha se deseja salvar como rascunho ou publicar." : "As alterações na página pública dependem do status selecionado."}</p></div>
+                <div><span className={styles.sobretitulo}>{criando ? "NOVO CONTEÚDO" : "EDITANDO PUBLICAÇÃO"}</span><h2>{criando ? "Nova publicação" : draft.titulo}</h2><p>{criando ? "Preencha os dados e escolha se deseja salvar como rascunho ou publicar." : "As alterações na página pública dependem do status selecionado."}</p></div>
                 <span className={styles.editorTag}>{criando ? "NOVA" : `#${selecionada?.id}`}</span>
               </div>
 
