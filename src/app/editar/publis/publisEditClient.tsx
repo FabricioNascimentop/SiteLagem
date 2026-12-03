@@ -109,7 +109,10 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
       setFeedback(resultado.message)
       if (resultado.success) {
         // Mantém o editor aberto e o feedback visível; no cadastro, limpa o formulário para outro registro.
-        if (!selecionada) setDraft(criarDraft())
+        if (!selecionada) {
+          setDraft(criarDraft())
+          setArquivoNome(""); setArquivoTamanho("")
+        }
         router.refresh()
       }
     })
