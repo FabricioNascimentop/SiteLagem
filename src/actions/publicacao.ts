@@ -60,6 +60,16 @@ function lerDados(formData: FormData) {
   }
 }
 
+async function validarMembros(membros: number[]) {
+  if (!membros.length) return
+  const quantidadeValida = await prisma.usuarios.count({
+    where: { id: { in: membros }, ativo: true },
+  })
+  if (quantidadeValida !== membros.length) {
+    throw new Error("Um ou mais membros selecionados não estão ativos ou não existem.")
+  }
+}
+
 function atualizarPaginas() {
   revalidatePath("/")
   revalidatePath("/editar/publis")
@@ -71,6 +81,7 @@ export async function criarPublicacao(formData: FormData): Promise<ActionResult>
 
   try {
     const dados = lerDados(formData)
+    await validarMembros(dados.membros)
     await prisma.publicacao.create({
       data: { ...dados, membros: dados.membros, slug: criarSlug(dados.titulo), usuario_responsavel_id: usuario.id },
     })
@@ -88,6 +99,7 @@ export async function editarPublicacao(id: number, formData: FormData): Promise<
 
   try {
     const dados = lerDados(formData)
+    await validarMembros(dados.membros)
     const atual = await prisma.publicacao.findUnique({ where: { id }, select: { id: true } })
     if (!atual) return { success: false, message: "Publicação não encontrada." }
     await prisma.publicacao.update({ where: { id }, data: { ...dados, membros: dados.membros } })
