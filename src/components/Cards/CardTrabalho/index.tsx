@@ -30,10 +30,10 @@ const estilosPorTipo: Record<CardArtigoProps["Tipo"], string> = {
 const PdfPrimeiraPagina = dynamic(
     () =>
         import("react-pdf").then(({ Document, Page, pdfjs }) => {
-            pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-                "pdfjs-dist/build/pdf.worker.min.mjs",
-                import.meta.url
-            ).toString();
+            // Carrega o worker pela mesma versão do PDF.js usada pelo react-pdf.
+            // A URL externa evita que o bundler do Next tente resolver o worker como módulo local.
+            pdfjs.GlobalWorkerOptions.workerSrc =
+                `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
             return function PdfPreview({ arquivo }: { arquivo: string }) {
                 return (
