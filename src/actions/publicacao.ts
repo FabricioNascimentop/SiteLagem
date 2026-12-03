@@ -10,7 +10,7 @@ const TIPOS = ["Artigo", "Tcc", "Tese", "Dissertacao", "Outro", "Materia", "Livr
 const STATUS = ["RASCUNHO", "PUBLICADO"]
 
 function criarSlug(texto: string) {
-  const base = texto.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+  const base = texto.normalize("NFD").replace(/[^a-zA-Z0-9\s-]/g, "")
     .toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
   return `${base || "publicacao"}-${Date.now()}`
 }
