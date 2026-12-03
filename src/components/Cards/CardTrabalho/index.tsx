@@ -13,7 +13,6 @@ interface CardArtigoProps {
     href?: string;
     keywords?: string[];
     srcDoc: string;
-    imagem?: string;
 }
 
 const estilosPorTipo: Record<CardArtigoProps["Tipo"], string> = {
@@ -74,8 +73,7 @@ export default function CardArtigo({
     resumo,
     href = "#",
     keywords = [],
-    srcDoc,
-    imagem
+    srcDoc
 }: CardArtigoProps) {
     const estiloTipo = estilosPorTipo[Tipo] ?? estilosPorTipo.Outro;
     const documentoPDF = typeof srcDoc === "string" && srcDoc.trim().length > 0
@@ -83,7 +81,7 @@ export default function CardArtigo({
         : null;
 
     return (
-        <article className={`${styles.card} ${estiloTipo} ${documentoPDF || imagem ? styles.cardComImagem : ""}`}>
+        <article className={`${styles.card} ${estiloTipo} ${documentoPDF ? styles.cardComImagem : ""}`}>
             {documentoPDF ? (
                 <div
                     className={styles.imageWrap}
@@ -99,10 +97,6 @@ export default function CardArtigo({
                     <div style={{ width: "100%", overflow: "hidden" }}>
                         <PdfPrimeiraPagina arquivo={documentoPDF} />
                     </div>
-                </div>
-            ) : imagem ? (
-                <div className={styles.imageWrap}>
-                    <img className={styles.image} src={imagem} alt="" loading="lazy" />
                 </div>
             ) : null}
 
