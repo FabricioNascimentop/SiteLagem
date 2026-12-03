@@ -18,13 +18,27 @@ function criarSlug(texto: string) {
 function lerDados(formData: FormData) {
   const titulo = String(formData.get("titulo") ?? "").trim()
   const tipo_publicacao = String(formData.get("tipo_publicacao") ?? "")
-  const autores = String(formData.get("autores") ?? "").trim()
+  const autoresBrutos = String(formData.get("autores") ?? "").trim()
+  let autoresLista: string[]
+  try {
+    const valor = JSON.parse(autoresBrutos)
+    autoresLista = Array.isArray(valor) ? valor.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean) : [autoresBrutos].filter(Boolean)
+  } catch {
+    autoresLista = autoresBrutos.split(",").map((item) => item.trim()).filter(Boolean)
+  }
+  const autores = autoresLista.join(", ")
   const resumo = String(formData.get("resumo") ?? "").trim()
   const anoValor = String(formData.get("ano") ?? "").trim()
   const status = String(formData.get("status") ?? "RASCUNHO")
   const url_documento = String(formData.get("url_documento") ?? "").trim()
-  const keywords = String(formData.get("keywords") ?? "")
-    .split(",").map((item) => item.trim()).filter(Boolean)
+  const keywordsBrutas = String(formData.get("keywords") ?? "")
+  let keywords: string[]
+  try {
+    const valor = JSON.parse(keywordsBrutas)
+    keywords = Array.isArray(valor) ? valor.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean) : [keywordsBrutas].filter(Boolean)
+  } catch {
+    keywords = keywordsBrutas.split(",").map((item) => item.trim()).filter(Boolean)
+  }
   let membros: number[] = []
 
   try {
