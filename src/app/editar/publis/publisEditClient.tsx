@@ -182,6 +182,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
               <div className={styles.iconeVazio}>▤</div><span className={styles.sobretitulo}>EDITOR DE CONTEÚDO</span>
               <h2>Escolha uma publicação</h2><p>Selecione um item na lista ao lado para editar, ou crie uma nova publicação.</p>
               <button type="button" className={styles.botaoPrimario} onClick={novaPublicacao}>+ Cadastrar publicação</button>
+              {feedback && <p className={styles.feedback} role="status">{feedback}</p>}
             </div>
           ) : (
             <div className={styles.editorConteudo} key={selecionada?.id ?? "nova"}>
