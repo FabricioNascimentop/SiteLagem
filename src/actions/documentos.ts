@@ -34,3 +34,23 @@ export async function uploadDocumentoPublicacao(formData: FormData): Promise<Upl
     return { success: false, message: "Não foi possível armazenar o PDF." }
   }
 }
+
+
+export async function validarDocumento(formData: FormData): Promise<{ success: boolean; message: string }> {
+  const usuario = await getUsuarioLogado()
+  if (!usuario) return { success: false, message: "Sua sessão expirou. Entre novamente." }
+
+  const arquivo = formData.get("arquivo")
+  if (!(arquivo instanceof File)) return { success: false, message: "Selecione um arquivo PDF." }
+  if (!arquivo.name.toLowerCase().endsWith(".pdf") || arquivo.type !== "application/pdf") {
+    return { success: false, message: "Formato inválido. Selecione um arquivo PDF." }
+  }
+  if (arquivo.size <= 0 || arquivo.size > 20 * 1024 * 1024) {
+    return { success: false, message: "O PDF deve ter tamanho maior que zero e no máximo 20 MB." }
+  }
+  const assinatura = new TextDecoder().decode(await arquivo.slice(0, 5).arrayBuffer())
+  if (assinatura !== "%PDF-") {
+    return { success: false, message: "O arquivo não possui uma assinatura PDF válida." }
+  }
+  return { success: true, message: "Documento validado. Pronto para envio." }
+}
