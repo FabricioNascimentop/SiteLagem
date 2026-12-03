@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import type { publicacao } from "@/generated/prisma/client"
 import CardArtigo from "@/components/Cards/CardTrabalho"
 import { criarPublicacao, editarPublicacao, excluirPublicacao } from "@/actions/publicacao"
-import { uploadDocumentoPublicacao } from "@/actions/documentos"
+import { uploadDocumentoPublicacao, validarDocumento } from "@/actions/documentos"
 import styles from "./style.module.scss"
 
 type Publicacao = publicacao
@@ -14,7 +14,7 @@ type Membro = { id: number; nome: string; sobrenome: string | null; tipo_membro:
 type Tipo = "Artigo" | "Tcc" | "Tese" | "Dissertacao" | "Outro" | "Materia" | "Livro"
 type Draft = {
   titulo: string; tipo_publicacao: Tipo; ano: string; status: "RASCUNHO" | "PUBLICADO"
-  autores: string; membros: number[]; resumo: string; keywords: string; url_documento: string
+  autores: string[]; membros: number[]; resumo: string; keywords: string[]; url_documento: string
 }
 
 const TIPOS: { value: Tipo; label: string }[] = [
@@ -28,8 +28,8 @@ function criarDraft(item?: Publicacao | null): Draft {
   return {
     titulo: item?.titulo ?? "", tipo_publicacao: (item?.tipo_publicacao as Tipo) || "Artigo",
     ano: item?.ano?.toString() ?? "", status: item?.status === "PUBLICADO" ? "PUBLICADO" : "RASCUNHO",
-    autores: item?.autores ?? "", membros, resumo: item?.resumo ?? "",
-    keywords: item?.keywords?.join(", ") ?? "", url_documento: item?.url_documento ?? "",
+    autores: item?.autores ? item.autores.split(",").map((nome) => nome.trim()).filter(Boolean) : [], membros, resumo: item?.resumo ?? "",
+    keywords: item?.keywords ?? [], url_documento: item?.url_documento ?? "",
   }
 }
 
@@ -48,6 +48,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
   const [uploadando, setUploadando] = useState(false)
   const [arquivoNome, setArquivoNome] = useState("")
   const [arquivoTamanho, setArquivoTamanho] = useState("")
+  const [arquivoSelecionado, setArquivoSelecionado] = useState<File | null>(null)
 
   const listaFiltrada = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase("pt-BR")
@@ -65,7 +66,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
 
   function selecionarPublicacao(item: Publicacao) {
     setSelecionada(item); setCriando(false); setDraft(criarDraft(item)); setFeedback("")
-    setArquivoNome(""); setArquivoTamanho("")
+    setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null)
   }
 
   function novaPublicacao() {
@@ -81,16 +82,23 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
   async function enviarPDF(arquivo?: File) {
     if (!arquivo) return
     setFeedback("")
-    if (arquivo.type !== "application/pdf") { setFeedback("Selecione um arquivo PDF."); return }
+    setArquivoSelecionado(arquivo)
+  }
+
+  async function enviarPDF() {
+    if (!arquivoSelecionado) return
     setUploadando(true)
-    const dados = new FormData(); dados.set("arquivo", arquivo)
+    const dados = new FormData(); dados.set("arquivo", arquivoSelecionado)
     try {
+      const validacao = await validarDocumento(dados)
+      if (!validacao.success) { setFeedback(validacao.message); return }
       const resultado = await uploadDocumentoPublicacao(dados)
       setFeedback(resultado.message)
       if (resultado.success && resultado.url) {
         atualizar("url_documento", resultado.url)
-        setArquivoNome(arquivo.name)
-        setArquivoTamanho(arquivo.size < 1024 * 1024 ? `${(arquivo.size / 1024).toFixed(1)} KB` : `${(arquivo.size / 1024 / 1024).toFixed(2)} MB`)
+        setArquivoNome(arquivoSelecionado.name)
+        setArquivoTamanho(arquivoSelecionado.size < 1024 * 1024 ? `${(arquivoSelecionado.size / 1024).toFixed(1)} KB` : `${(arquivoSelecionado.size / 1024 / 1024).toFixed(2)} MB`)
+        setArquivoSelecionado(null)
       }
     } catch { setFeedback("Falha ao enviar o PDF.") }
     finally { setUploadando(false) }
@@ -100,9 +108,9 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
     event.preventDefault()
     const dados = new FormData()
     dados.set("titulo", draft.titulo); dados.set("tipo_publicacao", draft.tipo_publicacao)
-    dados.set("ano", draft.ano); dados.set("status", draft.status); dados.set("autores", draft.autores)
+    dados.set("ano", draft.ano); dados.set("status", draft.status); dados.set("autores", JSON.stringify(draft.autores.filter((nome) => nome.trim())))
     dados.set("membros", JSON.stringify(draft.membros)); dados.set("resumo", draft.resumo)
-    dados.set("keywords", draft.keywords); dados.set("url_documento", draft.url_documento)
+    dados.set("keywords", JSON.stringify(draft.keywords.filter((palavra) => palavra.trim()))); dados.set("url_documento", draft.url_documento)
 
     startTransition(async () => {
       const resultado = selecionada ? await editarPublicacao(selecionada.id, dados) : await criarPublicacao(dados)
@@ -133,7 +141,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
 
   const editorAtivo = criando || selecionada !== null
   const autoresPreview = [
-    ...draft.autores.split(",").map((nome) => nome.trim()).filter(Boolean),
+    ...draft.autores.map((nome) => nome.trim()).filter(Boolean),
     ...membrosDisponiveis.filter((m) => draft.membros.includes(m.id)).map((m) => `${m.nome} ${m.sobrenome ?? ""}`.trim()),
   ]
   const tipoPreview = draft.tipo_publicacao === "Dissertacao" ? "Dissertação" : draft.tipo_publicacao === "Materia" ? "Matéria" : draft.tipo_publicacao
@@ -207,7 +215,17 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
 
                 <section className={styles.grupo}>
                   <div className={styles.grupoTitulo}><span>02</span><div><h3>Autoria</h3><p>Autores externos e membros vinculados ao LAGEM</p></div></div>
-                  <div className={styles.campo}><label htmlFor="autores">Autores</label><input id="autores" value={draft.autores} onChange={(e) => atualizar("autores", e.target.value)} placeholder="Separe os nomes por vírgula" /><small>Use este campo para autores que não estão cadastrados como membros.</small></div>
+                  <div className={styles.campo}>
+                    <span className={styles.label}>Autores externos</span>
+                    <small>Adicione cada autor em um campo separado.</small>
+                    <div className={styles.listaCampos}>
+                      {draft.autores.map((autor, index) => <div className={styles.itemCampo} key={index}>
+                        <input aria-label={`Autor ${index + 1}`} value={autor} onChange={(e) => atualizar("autores", draft.autores.map((valor, i) => i === index ? e.target.value : valor))} placeholder={`Nome do autor ${index + 1}`} />
+                        <button type="button" onClick={() => atualizar("autores", draft.autores.filter((_, i) => i !== index))} aria-label={`Remover autor ${index + 1}`}>×</button>
+                      </div>)}
+                    </div>
+                    <button type="button" className={styles.botaoAdicionar} onClick={() => atualizar("autores", [...draft.autores, ""])}>+ Adicionar autor</button>
+                  </div>
                   <div className={styles.campo}><span className={styles.label}>Membros vinculados ao LAGEM</span>
                     {membrosDisponiveis.length === 0 ? <small>Nenhum membro ativo cadastrado.</small> :
                       <div className={styles.membrosGrid}>{membrosDisponiveis.map((membro) => <label key={membro.id} className={styles.membroOpcao}><input type="checkbox" checked={draft.membros.includes(membro.id)} onChange={(e) => atualizar("membros", e.target.checked ? [...draft.membros, membro.id] : draft.membros.filter((id) => id !== membro.id))} /><span>{membro.nome} {membro.sobrenome ?? ""}<small>{membro.tipo_membro}</small></span></label>)}</div>}
@@ -217,12 +235,24 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
                 <section className={styles.grupo}>
                   <div className={styles.grupoTitulo}><span>03</span><div><h3>Conteúdo</h3><p>Resumo e indexação da produção</p></div></div>
                   <div className={styles.campo}><label htmlFor="resumo">Resumo</label><textarea id="resumo" rows={5} maxLength={3000} value={draft.resumo} onChange={(e) => atualizar("resumo", e.target.value)} placeholder="Apresente brevemente o conteúdo da publicação..." /></div>
-                  <div className={styles.campo}><label htmlFor="keywords">Palavras-chave</label><input id="keywords" value={draft.keywords} onChange={(e) => atualizar("keywords", e.target.value)} placeholder="Amazônia, mineração, desenvolvimento regional" /><small>Separe as palavras-chave por vírgulas.</small></div>
+                  <div className={styles.campo}>
+                    <span className={styles.label}>Palavras-chave</span>
+                    <small>Cadastre uma palavra-chave por campo.</small>
+                    <div className={styles.listaCampos}>
+                      {draft.keywords.map((palavra, index) => <div className={styles.itemCampo} key={index}>
+                        <input aria-label={`Palavra-chave ${index + 1}`} value={palavra} onChange={(e) => atualizar("keywords", draft.keywords.map((valor, i) => i === index ? e.target.value : valor))} placeholder={`Palavra-chave ${index + 1}`} />
+                        <button type="button" onClick={() => atualizar("keywords", draft.keywords.filter((_, i) => i !== index))} aria-label={`Remover palavra-chave ${index + 1}`}>×</button>
+                      </div>)}
+                    </div>
+                    <button type="button" className={styles.botaoAdicionar} onClick={() => atualizar("keywords", [...draft.keywords, ""])}>+ Adicionar palavra-chave</button>
+                  </div>
                 </section>
 
                 <section className={styles.grupo}>
                   <div className={styles.grupoTitulo}><span>04</span><div><h3>Documento</h3><p>Arquivo PDF ou endereço externo</p></div></div>
-                  <div className={styles.campo}><label htmlFor="documento">Enviar PDF</label><input id="documento" type="file" accept="application/pdf,.pdf" onChange={(e) => enviarPDF(e.target.files?.[0])} disabled={uploadando || isPending} /><small>PDF de até 20 MB. O arquivo é armazenado em public/documentos.</small></div>
+                  <div className={styles.campo}><label htmlFor="documento">Arquivo PDF</label><input id="documento" type="file" accept="application/pdf,.pdf" onChange={(e) => selecionarPDF(e.target.files?.[0])} disabled={uploadando || isPending} /><small>Selecione um PDF de até 20 MB. A validação acontece antes do envio.</small>
+                    {arquivoSelecionado && <div className={styles.uploadAcao}><strong>{arquivoSelecionado.name}</strong><button type="button" className={styles.botaoPrimario} onClick={enviarPDF} disabled={uploadando || isPending}>{uploadando ? "Validando e enviando..." : "Enviar arquivo"}</button></div>}
+                  </div>
                   {(arquivoNome || arquivoTamanho) && <div className={styles.arquivoInfo}><strong>{arquivoNome}</strong><span>{arquivoTamanho}</span></div>}
                   <div className={styles.campo}><label htmlFor="url_documento">URL externa ou caminho do PDF</label><input id="url_documento" value={draft.url_documento} onChange={(e) => atualizar("url_documento", e.target.value)} placeholder="https://... ou /documentos/arquivo.pdf" /></div>
                   {draft.url_documento && <div className={styles.documentoPreview}><span>DOCUMENTO ASSOCIADO</span><strong>{draft.url_documento.split("/").pop()}</strong><a href={draft.url_documento} target="_blank" rel="noreferrer">Abrir documento ↗</a></div>}
@@ -231,14 +261,14 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
                 <section className={styles.preview}>
                   <div className={styles.previewTopo}><div><span className={styles.sobretitulo}>VISUALIZAÇÃO</span><h3>Prévia do cartão</h3></div><span>Atualizada em tempo real</span></div>
                   <div className={styles.previewCard}>
-                    <CardArtigo titulo={draft.titulo || "Título da publicação"} autores={autoresPreview.length ? autoresPreview : ["Autores da publicação"]} ano={draft.ano || "Ano"} Tipo={tipoPreview as "Artigo" | "Tcc" | "Tese" | "Dissertação" | "Outro" | "Matéria" | "Livro"} resumo={draft.resumo || "O resumo da publicação aparecerá nesta área."} href={draft.url_documento || "#"} keywords={draft.keywords.split(",").map((item) => item.trim()).filter(Boolean)} srcDoc={draft.url_documento} />
+                    <CardArtigo titulo={draft.titulo || "Título da publicação"} autores={autoresPreview.length ? autoresPreview : ["Autores da publicação"]} ano={draft.ano || "Ano"} Tipo={tipoPreview as "Artigo" | "Tcc" | "Tese" | "Dissertação" | "Outro" | "Matéria" | "Livro"} resumo={draft.resumo || "O resumo da publicação aparecerá nesta área."} href={draft.url_documento || "#"} keywords={draft.keywords.filter((item) => item.trim())} srcDoc={draft.url_documento} />
                   </div>
                 </section>
 
                 {feedback && <p className={styles.feedback} role="status">{feedback}</p>}
                 <div className={styles.formRodape}>
                   <span><i /> O status selecionado determina a visibilidade.</span>
-                  <div><button type="button" className={styles.cancelarBotao} onClick={cancelar} disabled={isPending || uploadando}>Cancelar</button><button type="submit" className={styles.botaoPrimario} disabled={isPending || uploadando}>{isPending ? "Salvando..." : criando ? "Salvar publicação" : "Salvar alterações"}</button></div>
+                  <div><button type="button" className={styles.cancelarBotao} onClick={cancelar} disabled={isPending || uploadando}>Cancelar</button><button type="submit" className={styles.botaoPrimario} disabled={isPending || uploadando || !!arquivoSelecionado}>{isPending ? "Salvando..." : criando ? "Salvar publicação" : "Salvar alterações"}</button></div>
                 </div>
               </form>
             </div>
