@@ -79,7 +79,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
     setArquivoNome(""); setArquivoTamanho("")
   }
 
-  async function enviarPDF(arquivo?: File) {
+  function selecionarPDF(arquivo?: File) {
     if (!arquivo) return
     setFeedback("")
     setArquivoSelecionado(arquivo)
