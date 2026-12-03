@@ -71,12 +71,12 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
 
   function novaPublicacao() {
     setSelecionada(null); setCriando(true); setDraft(criarDraft()); setFeedback("")
-    setArquivoNome(""); setArquivoTamanho("")
+    setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null)
   }
 
   function cancelar() {
     setSelecionada(null); setCriando(false); setDraft(criarDraft()); setFeedback("")
-    setArquivoNome(""); setArquivoTamanho("")
+    setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null)
   }
 
   function selecionarPDF(arquivo?: File) {
@@ -119,7 +119,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
         // Mantém o editor aberto e o feedback visível; no cadastro, limpa o formulário para outro registro.
         if (!selecionada) {
           setDraft(criarDraft())
-          setArquivoNome(""); setArquivoTamanho("")
+          setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null)
         }
         router.refresh()
       }
@@ -132,7 +132,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
       const resultado = await excluirPublicacao(id)
       if (resultado.success && selecionada?.id === id) {
         setSelecionada(null); setCriando(false); setDraft(criarDraft())
-        setArquivoNome(""); setArquivoTamanho("")
+        setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null)
       }
       setFeedback(resultado.message)
       if (resultado.success) router.refresh()
