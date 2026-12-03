@@ -14,7 +14,7 @@ type Dashboard = {
 
 export default function Paineis({ dashboards }: { dashboards: Dashboard[] }) {
   const [expandido, setExpandido] = useState(false);
-  const quantidadeInicial = 3;
+  const quantidadeInicial = 6;
 
   if (!dashboards.length) return null;
 

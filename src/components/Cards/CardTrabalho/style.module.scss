@@ -14,6 +14,7 @@
   min-width: 0;
   position: relative;
   transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  height: min-content;
 
   &:hover {
     transform: translateY(-3px);
