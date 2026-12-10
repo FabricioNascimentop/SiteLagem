@@ -121,12 +121,12 @@ export async function editarPublicacao(id: number, formData: FormData, modo: Mod
   if (!Number.isInteger(id) || id <= 0) return { success: false, message: "Publicação inválida." }
 
   try {
-    const dados = lerDados(formData)
+    const dados = lerDados(formData, modo)
     await validarMembros(dados.membros)
     const atual = await prisma.publicacao.findUnique({ where: { id }, select: { id: true, tipo_publicacao: true } })
     if (!atual || !pertenceAoModo(atual.tipo_publicacao, modo)) return { success: false, message: "Conteúdo não encontrado nesta seção." }
     await prisma.publicacao.update({ where: { id }, data: { ...dados, membros: dados.membros } })
-    atualizarPaginas()
+    atualizarPaginas(modo)
     return { success: true, message: "Publicação atualizada com sucesso." }
   } catch (error) {
     return { success: false, message: error instanceof Error ? error.message : "Não foi possível atualizar a publicação." }
@@ -139,8 +139,10 @@ export async function excluirPublicacao(id: number, modo: ModoEditor = "publicac
   if (!Number.isInteger(id) || id <= 0) return { success: false, message: "Publicação inválida." }
 
   try {
+    const atual = await prisma.publicacao.findUnique({ where: { id }, select: { tipo_publicacao: true } })
+    if (!atual || !pertenceAoModo(atual.tipo_publicacao, modo)) return { success: false, message: "Conteúdo não encontrado nesta seção." }
     await prisma.publicacao.delete({ where: { id } })
-    atualizarPaginas()
+    atualizarPaginas(modo)
     return { success: true, message: "Publicação excluída com sucesso." }
   } catch {
     return { success: false, message: "Não foi possível excluir a publicação." }
