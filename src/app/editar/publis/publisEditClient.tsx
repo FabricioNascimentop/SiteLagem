@@ -172,7 +172,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis, modo
           </label>
 
           <div className={styles.listaCards}>
-            {listaFiltrada.length === 0 ? <div className={styles.listaVazia}><span>—</span><p>{busca ? (modo === "noticias" ? "Nenhuma notícia encontrada." : "Nenhum trabalho encontrado.") : (modo === "noticias" ? "Nenhuma notícia cadastrada." : modo === "trabalhos" ? "Nenhum trabalho cadastrado." : "Nenhuma publicação cadastrada.")}</p></div> :
+            {listaFiltrada.length === 0 ? <div className={styles.listaVazia}><span>—</span><p>{busca ? (modo === "noticias" ? "Nenhuma notícia encontrada." : modo === "trabalhos" ? "Nenhum trabalho encontrado." : "Nenhuma publicação encontrada.") : (modo === "noticias" ? "Nenhuma notícia cadastrada." : modo === "trabalhos" ? "Nenhum trabalho cadastrado." : "Nenhuma publicação cadastrada.")}</p></div> :
               listaFiltrada.map((item) => (
                 <article key={item.id} className={`${styles.publicacaoItem} ${selecionada?.id === item.id ? styles.publicacaoAtiva : ""}`}>
                   <button type="button" className={styles.publicacaoSelecionar} onClick={() => selecionarPublicacao(item)} aria-pressed={selecionada?.id === item.id}>
