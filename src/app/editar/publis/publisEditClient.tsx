@@ -79,7 +79,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis, modo
   }
 
   function cancelar() {
-    setSelecionada(null); setCriando(false); setDraft(criarDraft()); setFeedback("")
+    setSelecionada(null); setCriando(false); setDraft(criarDraft(null, tipoInicial)); setFeedback("")
     setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null)
   }
 
@@ -122,7 +122,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis, modo
       if (resultado.success) {
         // Mantém o editor aberto e o feedback visível; no cadastro, limpa o formulário para outro registro.
         if (!selecionada) {
-          setDraft(criarDraft())
+          setDraft(criarDraft(null, tipoInicial))
           setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null)
         }
         router.refresh()
@@ -135,7 +135,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis, modo
     startTransition(async () => {
       const resultado = await excluirPublicacao(id)
       if (resultado.success && selecionada?.id === id) {
-        setSelecionada(null); setCriando(false); setDraft(criarDraft())
+        setSelecionada(null); setCriando(false); setDraft(criarDraft(null, tipoInicial))
         setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null)
       }
       setFeedback(resultado.message)
@@ -202,14 +202,14 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis, modo
           ) : (
             <div className={styles.editorConteudo} key={selecionada?.id ?? "nova"}>
               <div className={styles.editorTopo}>
-                <div><span className={styles.sobretitulo}>{criando ? "NOVO CONTEÚDO" : "EDITANDO PUBLICAÇÃO"}</span><h2>{criando ? (modo === "noticias" ? "Nova notícia" : modo === "trabalhos" ? "Novo trabalho" : "Nova publicação") : draft.titulo}</h2><p>{criando ? "Preencha os dados e escolha se deseja salvar como rascunho ou publicar." : "As alterações na página pública dependem do status selecionado."}</p></div>
+                <div><span className={styles.sobretitulo}>{criando ? "NOVO CONTEÚDO" : `EDITANDO ${tituloSecao.slice(0, -1).toLocaleUpperCase("pt-BR")}`}</span><h2>{criando ? (modo === "noticias" ? "Nova notícia" : modo === "trabalhos" ? "Novo trabalho" : "Nova publicação") : draft.titulo}</h2><p>{criando ? "Preencha os dados e escolha se deseja salvar como rascunho ou publicar." : "As alterações na página pública dependem do status selecionado."}</p></div>
                 <span className={styles.editorTag}>{criando ? "NOVA" : `#${selecionada?.id}`}</span>
               </div>
 
               <form className={styles.formulario} onSubmit={salvar}>
                 <section className={styles.grupo}>
-                  <div className={styles.grupoTitulo}><span>01</span><div><h3>Informações principais</h3><p>Identificação e visibilidade da publicação</p></div></div>
-                  <div className={styles.campo}><label htmlFor="titulo">Título <b>*</b></label><input id="titulo" value={draft.titulo} onChange={(e) => atualizar("titulo", e.target.value)} required maxLength={240} placeholder="Título da publicação" /></div>
+                  <div className={styles.grupoTitulo}><span>01</span><div><h3>Informações principais</h3><p>Identificação e visibilidade do conteúdo</p></div></div>
+                  <div className={styles.campo}><label htmlFor="titulo">Título <b>*</b></label><input id="titulo" value={draft.titulo} onChange={(e) => atualizar("titulo", e.target.value)} required maxLength={240} placeholder="Título do conteúdo" /></div>
                   <div className={styles.duasColunas}>
                     <div className={styles.campo}>{modo === "noticias" ? <><label htmlFor="tipo_publicacao">Categoria</label><input id="tipo_publicacao" value="Matéria" readOnly /></> : <><label htmlFor="tipo_publicacao">Tipo de publicação <b>*</b></label><select id="tipo_publicacao" value={draft.tipo_publicacao} onChange={(e) => atualizar("tipo_publicacao", e.target.value as Tipo)}>{tiposDisponiveis.map((tipo) => <option key={tipo.value} value={tipo.value}>{tipo.label}</option>)}</select></>}</div>
                     <div className={styles.campo}><label htmlFor="ano">Ano</label><input id="ano" type="number" min="1900" max={new Date().getFullYear() + 1} value={draft.ano} onChange={(e) => atualizar("ano", e.target.value)} placeholder="Ex.: 2026" /></div>
@@ -263,9 +263,9 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis, modo
                 </section>
 
                 <section className={styles.preview}>
-                  <div className={styles.previewTopo}><div><span className={styles.sobretitulo}>VISUALIZAÇÃO</span><h3>Prévia do cartão</h3></div><span>Atualizada em tempo real</span></div>
+                  <div className={styles.previewTopo}><div><span className={styles.sobretitulo}>VISUALIZAÇÃO</span><h3>Prévia do conteúdo</h3></div><span>Atualizada em tempo real</span></div>
                   <div className={styles.previewCard}>
-                    <CardArtigo titulo={draft.titulo || "Título da publicação"} autores={autoresPreview.length ? autoresPreview : ["Autores da publicação"]} ano={draft.ano || "Ano"} Tipo={tipoPreview as "Artigo" | "Tcc" | "Tese" | "Dissertação" | "Outro" | "Matéria" | "Livro"} resumo={draft.resumo || "O resumo da publicação aparecerá nesta área."} href={draft.url_documento || "#"} keywords={draft.keywords.filter((item) => item.trim())} srcDoc={draft.url_documento} />
+                    <CardArtigo titulo={draft.titulo || "Título da publicação"} autores={autoresPreview.length ? autoresPreview : ["Autores do conteúdo"]} ano={draft.ano || "Ano"} Tipo={tipoPreview as "Artigo" | "Tcc" | "Tese" | "Dissertação" | "Outro" | "Matéria" | "Livro"} resumo={draft.resumo || "O resumo aparecerá nesta área."} href={draft.url_documento || "#"} keywords={draft.keywords.filter((item) => item.trim())} srcDoc={draft.url_documento} />
                   </div>
                 </section>
 
