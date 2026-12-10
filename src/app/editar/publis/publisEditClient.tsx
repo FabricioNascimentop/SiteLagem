@@ -117,7 +117,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis, modo
     dados.set("keywords", JSON.stringify(draft.keywords.filter((palavra) => palavra.trim()))); dados.set("url_documento", draft.url_documento)
 
     startTransition(async () => {
-      const resultado = selecionada ? await editarPublicacao(selecionada.id, dados) : await criarPublicacao(dados)
+      const resultado = selecionada ? await editarPublicacao(selecionada.id, dados, modo) : await criarPublicacao(dados, modo)
       setFeedback(resultado.message)
       if (resultado.success) {
         // Mantém o editor aberto e o feedback visível; no cadastro, limpa o formulário para outro registro.
@@ -133,7 +133,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis, modo
   function excluir(id: number) {
     if (!window.confirm("Tem certeza que deseja excluir esta publicação? Essa ação não pode ser desfeita.")) return
     startTransition(async () => {
-      const resultado = await excluirPublicacao(id)
+      const resultado = await excluirPublicacao(id, modo)
       if (resultado.success && selecionada?.id === id) {
         setSelecionada(null); setCriando(false); setDraft(criarDraft(null, tipoInicial))
         setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null)
