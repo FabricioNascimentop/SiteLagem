@@ -23,10 +23,10 @@ const TIPOS: { value: Tipo; label: string }[] = [
   { value: "Livro", label: "Livro" }, { value: "Materia", label: "Matéria" }, { value: "Outro", label: "Outro" },
 ]
 
-function criarDraft(item?: Publicacao | null): Draft {
+function criarDraft(item?: Publicacao | null, tipoPadrao: Tipo = "Artigo"): Draft {
   const membros = Array.isArray(item?.membros) ? item.membros.filter((id): id is number => typeof id === "number") : []
   return {
-    titulo: item?.titulo ?? "", tipo_publicacao: (item?.tipo_publicacao as Tipo) || "Artigo",
+    titulo: item?.titulo ?? "", tipo_publicacao: (item?.tipo_publicacao as Tipo) || tipoPadrao,
     ano: item?.ano?.toString() ?? "", status: item?.status === "PUBLICADO" ? "PUBLICADO" : "RASCUNHO",
     autores: item?.autores ? item.autores.split(",").map((nome) => nome.trim()).filter(Boolean) : [], membros, resumo: item?.resumo ?? "",
     keywords: item?.keywords ?? [], url_documento: item?.url_documento ?? "",
@@ -37,11 +37,14 @@ function rotuloTipo(tipo: string) {
   return TIPOS.find((item) => item.value === tipo)?.label ?? tipo
 }
 
-export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { publicacoes: Publicacao[]; membrosDisponiveis: Membro[] }) {
+export default function PublisEditClient({ publicacoes, membrosDisponiveis, modo = "publicacoes" }: { publicacoes: Publicacao[]; membrosDisponiveis: Membro[]; modo?: "publicacoes" | "noticias" | "trabalhos" }) {
   const router = useRouter()
+  const tipoInicial: Tipo = modo === "noticias" ? "Materia" : "Artigo"
+  const tiposDisponiveis = modo === "noticias" ? TIPOS.filter((tipo) => tipo.value === "Materia") : modo === "trabalhos" ? TIPOS.filter((tipo) => tipo.value !== "Materia") : TIPOS
+  const tituloSecao = modo === "noticias" ? "Notícias" : modo === "trabalhos" ? "Trabalhos" : "Publicações"
   const [selecionada, setSelecionada] = useState<Publicacao | null>(null)
   const [criando, setCriando] = useState(false)
-  const [draft, setDraft] = useState<Draft>(() => criarDraft())
+  const [draft, setDraft] = useState<Draft>(() => criarDraft(null, tipoInicial))
   const [busca, setBusca] = useState("")
   const [feedback, setFeedback] = useState("")
   const [isPending, startTransition] = useTransition()
@@ -66,12 +69,12 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
   }
 
   function selecionarPublicacao(item: Publicacao) {
-    setSelecionada(item); setCriando(false); setDraft(criarDraft(item)); setFeedback("")
+    setSelecionada(item); setCriando(false); setDraft(criarDraft(item, tipoInicial)); setFeedback("")
     setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null); setChaveInputPDF((valor) => valor + 1)
   }
 
   function novaPublicacao() {
-    setSelecionada(null); setCriando(true); setDraft(criarDraft()); setFeedback("")
+    setSelecionada(null); setCriando(true); setDraft(criarDraft(null, tipoInicial)); setFeedback("")
     setArquivoNome(""); setArquivoTamanho(""); setArquivoSelecionado(null)
   }
 
@@ -151,25 +154,25 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
     <main className={styles.main}>
       <header className={styles.header}>
         <Link href="/editar" className={styles.voltar}>← Painel</Link>
-        <div className={styles.headerTitulo}><span>LAGEM</span><i /><span>GERENCIAR PUBLICAÇÕES</span></div>
-        <span className={styles.contador}>{publicacoes.length} {publicacoes.length === 1 ? "publicação" : "publicações"}</span>
+        <div className={styles.headerTitulo}><span>LAGEM</span><i /><span>GERENCIAR {tituloSecao.toLocaleUpperCase("pt-BR")}</span></div>
+        <span className={styles.contador}>{publicacoes.length} {modo === "noticias" ? (publicacoes.length === 1 ? "notícia" : "notícias") : modo === "trabalhos" ? (publicacoes.length === 1 ? "trabalho" : "trabalhos") : (publicacoes.length === 1 ? "publicação" : "publicações")}</span>
       </header>
 
       <section className={styles.workspace}>
         <aside className={styles.listaPainel}>
           <div className={styles.listaTopo}>
-            <div><span className={styles.sobretitulo}>PRODUÇÃO CIENTÍFICA</span><h1>Publicações</h1><p>Selecione uma publicação para editar.</p></div>
-            <button type="button" className={styles.novoBotao} onClick={novaPublicacao}><span>+</span> Nova</button>
+            <div><span className={styles.sobretitulo}>{modo === "noticias" ? "COMUNICAÇÃO INSTITUCIONAL" : "PRODUÇÃO CIENTÍFICA"}</span><h1>{tituloSecao}</h1><p>Selecione um item para editar.</p></div>
+            <button type="button" className={styles.novoBotao} onClick={novaPublicacao}><span>+</span> {modo === "noticias" ? "Nova notícia" : modo === "trabalhos" ? "Novo trabalho" : "Nova"}</button>
           </div>
 
           <label className={styles.busca}>
             <span aria-hidden="true">⌕</span>
-            <input value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Buscar por título ou autor..." aria-label="Buscar por título ou autor" />
+            <input value={busca} onChange={(event) => setBusca(event.target.value)} placeholder={modo === "noticias" ? "Buscar notícia..." : "Buscar por título ou autor..."} aria-label="Buscar por título ou autor" />
             {busca && <button type="button" onClick={() => setBusca("")} aria-label="Limpar busca">×</button>}
           </label>
 
           <div className={styles.listaCards}>
-            {listaFiltrada.length === 0 ? <div className={styles.listaVazia}><span>—</span><p>{busca ? "Nenhuma publicação encontrada." : "Nenhuma publicação cadastrada."}</p></div> :
+            {listaFiltrada.length === 0 ? <div className={styles.listaVazia}><span>—</span><p>{busca ? (modo === "noticias" ? "Nenhuma notícia encontrada." : "Nenhum trabalho encontrado.") : (modo === "noticias" ? "Nenhuma notícia cadastrada." : modo === "trabalhos" ? "Nenhum trabalho cadastrado." : "Nenhuma publicação cadastrada.")}</p></div> :
               listaFiltrada.map((item) => (
                 <article key={item.id} className={`${styles.publicacaoItem} ${selecionada?.id === item.id ? styles.publicacaoAtiva : ""}`}>
                   <button type="button" className={styles.publicacaoSelecionar} onClick={() => selecionarPublicacao(item)} aria-pressed={selecionada?.id === item.id}>
@@ -192,14 +195,14 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
           {!editorAtivo ? (
             <div className={styles.editorVazio}>
               <div className={styles.iconeVazio}>▤</div><span className={styles.sobretitulo}>EDITOR DE CONTEÚDO</span>
-              <h2>Escolha uma publicação</h2><p>Selecione um item na lista ao lado para editar, ou crie uma nova publicação.</p>
-              <button type="button" className={styles.botaoPrimario} onClick={novaPublicacao}>+ Cadastrar publicação</button>
+              <h2>Escolha {modo === "noticias" ? "uma notícia" : modo === "trabalhos" ? "um trabalho" : "uma publicação"}</h2><p>Selecione um item na lista ao lado para editar, ou crie um novo registro.</p>
+              <button type="button" className={styles.botaoPrimario} onClick={novaPublicacao}>+ Cadastrar {modo === "noticias" ? "notícia" : modo === "trabalhos" ? "trabalho" : "publicação"}</button>
               {feedback && <p className={styles.feedback} role="status">{feedback}</p>}
             </div>
           ) : (
             <div className={styles.editorConteudo} key={selecionada?.id ?? "nova"}>
               <div className={styles.editorTopo}>
-                <div><span className={styles.sobretitulo}>{criando ? "NOVO CONTEÚDO" : "EDITANDO PUBLICAÇÃO"}</span><h2>{criando ? "Nova publicação" : draft.titulo}</h2><p>{criando ? "Preencha os dados e escolha se deseja salvar como rascunho ou publicar." : "As alterações na página pública dependem do status selecionado."}</p></div>
+                <div><span className={styles.sobretitulo}>{criando ? "NOVO CONTEÚDO" : "EDITANDO PUBLICAÇÃO"}</span><h2>{criando ? (modo === "noticias" ? "Nova notícia" : modo === "trabalhos" ? "Novo trabalho" : "Nova publicação") : draft.titulo}</h2><p>{criando ? "Preencha os dados e escolha se deseja salvar como rascunho ou publicar." : "As alterações na página pública dependem do status selecionado."}</p></div>
                 <span className={styles.editorTag}>{criando ? "NOVA" : `#${selecionada?.id}`}</span>
               </div>
 
@@ -208,7 +211,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
                   <div className={styles.grupoTitulo}><span>01</span><div><h3>Informações principais</h3><p>Identificação e visibilidade da publicação</p></div></div>
                   <div className={styles.campo}><label htmlFor="titulo">Título <b>*</b></label><input id="titulo" value={draft.titulo} onChange={(e) => atualizar("titulo", e.target.value)} required maxLength={240} placeholder="Título da publicação" /></div>
                   <div className={styles.duasColunas}>
-                    <div className={styles.campo}><label htmlFor="tipo_publicacao">Tipo de publicação <b>*</b></label><select id="tipo_publicacao" value={draft.tipo_publicacao} onChange={(e) => atualizar("tipo_publicacao", e.target.value as Tipo)}>{TIPOS.map((tipo) => <option key={tipo.value} value={tipo.value}>{tipo.label}</option>)}</select></div>
+                    <div className={styles.campo}>{modo === "noticias" ? <><label htmlFor="tipo_publicacao">Categoria</label><input id="tipo_publicacao" value="Matéria" readOnly /></> : <><label htmlFor="tipo_publicacao">Tipo de publicação <b>*</b></label><select id="tipo_publicacao" value={draft.tipo_publicacao} onChange={(e) => atualizar("tipo_publicacao", e.target.value as Tipo)}>{tiposDisponiveis.map((tipo) => <option key={tipo.value} value={tipo.value}>{tipo.label}</option>)}</select></>}</div>
                     <div className={styles.campo}><label htmlFor="ano">Ano</label><input id="ano" type="number" min="1900" max={new Date().getFullYear() + 1} value={draft.ano} onChange={(e) => atualizar("ano", e.target.value)} placeholder="Ex.: 2026" /></div>
                   </div>
                   <div className={styles.campo}><label htmlFor="status">Status de publicação</label><select id="status" value={draft.status} onChange={(e) => atualizar("status", e.target.value as Draft["status"])}><option value="RASCUNHO">Rascunho — somente no painel</option><option value="PUBLICADO">Publicado — exibir na página pública</option></select><small>Salvar não publica automaticamente. A visibilidade depende desta escolha.</small></div>
@@ -269,7 +272,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis }: { 
                 {feedback && <p className={styles.feedback} role="status">{feedback}</p>}
                 <div className={styles.formRodape}>
                   <span><i /> O status selecionado determina a visibilidade.</span>
-                  <div><button type="button" className={styles.cancelarBotao} onClick={cancelar} disabled={isPending || uploadando}>Cancelar</button><button type="submit" className={styles.botaoPrimario} disabled={isPending || uploadando || !!arquivoSelecionado}>{isPending ? "Salvando..." : criando ? "Salvar publicação" : "Salvar alterações"}</button></div>
+                  <div><button type="button" className={styles.cancelarBotao} onClick={cancelar} disabled={isPending || uploadando}>Cancelar</button><button type="submit" className={styles.botaoPrimario} disabled={isPending || uploadando || !!arquivoSelecionado}>{isPending ? "Salvando..." : criando ? `Salvar ${modo === "noticias" ? "notícia" : modo === "trabalhos" ? "trabalho" : "publicação"}` : "Salvar alterações"}</button></div>
                 </div>
               </form>
             </div>
