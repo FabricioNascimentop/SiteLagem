@@ -5,6 +5,13 @@ import { getUsuarioLogado } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
 
 type ActionResult = { success: boolean; message: string }
+type ModoEditor = "publicacoes" | "noticias" | "trabalhos"
+
+function pertenceAoModo(tipo: string, modo: ModoEditor) {
+  if (modo === "noticias") return tipo === "Materia"
+  if (modo === "trabalhos") return tipo !== "Materia"
+  return TIPOS.includes(tipo)
+}
 
 const TIPOS = ["Artigo", "Tcc", "Tese", "Dissertacao", "Outro", "Materia", "Livro"]
 const STATUS = ["RASCUNHO", "PUBLICADO"]
@@ -15,7 +22,7 @@ function criarSlug(texto: string) {
   return `${base || "publicacao"}-${Date.now()}`
 }
 
-function lerDados(formData: FormData) {
+function lerDados(formData: FormData, modo: ModoEditor = "publicacoes") {
   const titulo = String(formData.get("titulo") ?? "").trim()
   const tipo_publicacao = String(formData.get("tipo_publicacao") ?? "")
   const autoresBrutos = String(formData.get("autores") ?? "").trim()
@@ -53,7 +60,7 @@ function lerDados(formData: FormData) {
 
   const ano = anoValor ? Number(anoValor) : null
   if (!titulo) throw new Error("Informe o título da publicação.")
-  if (!TIPOS.includes(tipo_publicacao)) throw new Error("Selecione um tipo de publicação válido.")
+  if (!TIPOS.includes(tipo_publicacao) || !pertenceAoModo(tipo_publicacao, modo)) throw new Error("Selecione um tipo de conteúdo válido para esta seção.")
   if (!STATUS.includes(status)) throw new Error("Status inválido.")
   if (ano !== null && (!Number.isInteger(ano) || ano < 1900 || ano > new Date().getFullYear() + 1)) {
     throw new Error("Informe um ano válido.")
@@ -84,29 +91,31 @@ async function validarMembros(membros: number[]) {
   }
 }
 
-function atualizarPaginas() {
+function atualizarPaginas(modo: ModoEditor) {
   revalidatePath("/")
   revalidatePath("/editar/publis")
+  if (modo === "noticias") revalidatePath("/editar/noticias")
+  if (modo === "trabalhos") revalidatePath("/editar/trabalhos")
 }
 
-export async function criarPublicacao(formData: FormData): Promise<ActionResult> {
+export async function criarPublicacao(formData: FormData, modo: ModoEditor = "publicacoes"): Promise<ActionResult> {
   const usuario = await getUsuarioLogado()
   if (!usuario) return { success: false, message: "Sua sessão expirou. Entre novamente." }
 
   try {
-    const dados = lerDados(formData)
+    const dados = lerDados(formData, modo)
     await validarMembros(dados.membros)
     await prisma.publicacao.create({
       data: { ...dados, membros: dados.membros, slug: criarSlug(dados.titulo), usuario_responsavel_id: usuario.id },
     })
-    atualizarPaginas()
+    atualizarPaginas(modo)
     return { success: true, message: "Publicação criada com sucesso." }
   } catch (error) {
     return { success: false, message: error instanceof Error ? error.message : "Não foi possível criar a publicação." }
   }
 }
 
-export async function editarPublicacao(id: number, formData: FormData): Promise<ActionResult> {
+export async function editarPublicacao(id: number, formData: FormData, modo: ModoEditor = "publicacoes"): Promise<ActionResult> {
   const usuario = await getUsuarioLogado()
   if (!usuario) return { success: false, message: "Sua sessão expirou. Entre novamente." }
   if (!Number.isInteger(id) || id <= 0) return { success: false, message: "Publicação inválida." }
@@ -114,8 +123,8 @@ export async function editarPublicacao(id: number, formData: FormData): Promise<
   try {
     const dados = lerDados(formData)
     await validarMembros(dados.membros)
-    const atual = await prisma.publicacao.findUnique({ where: { id }, select: { id: true } })
-    if (!atual) return { success: false, message: "Publicação não encontrada." }
+    const atual = await prisma.publicacao.findUnique({ where: { id }, select: { id: true, tipo_publicacao: true } })
+    if (!atual || !pertenceAoModo(atual.tipo_publicacao, modo)) return { success: false, message: "Conteúdo não encontrado nesta seção." }
     await prisma.publicacao.update({ where: { id }, data: { ...dados, membros: dados.membros } })
     atualizarPaginas()
     return { success: true, message: "Publicação atualizada com sucesso." }
@@ -124,7 +133,7 @@ export async function editarPublicacao(id: number, formData: FormData): Promise<
   }
 }
 
-export async function excluirPublicacao(id: number): Promise<ActionResult> {
+export async function excluirPublicacao(id: number, modo: ModoEditor = "publicacoes"): Promise<ActionResult> {
   const usuario = await getUsuarioLogado()
   if (!usuario) return { success: false, message: "Sua sessão expirou. Entre novamente." }
   if (!Number.isInteger(id) || id <= 0) return { success: false, message: "Publicação inválida." }
