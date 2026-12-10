@@ -202,7 +202,7 @@ export default function PublisEditClient({ publicacoes, membrosDisponiveis, modo
           ) : (
             <div className={styles.editorConteudo} key={selecionada?.id ?? "nova"}>
               <div className={styles.editorTopo}>
-                <div><span className={styles.sobretitulo}>{criando ? "NOVO CONTEÚDO" : `EDITANDO ${tituloSecao.slice(0, -1).toLocaleUpperCase("pt-BR")}`}</span><h2>{criando ? (modo === "noticias" ? "Nova notícia" : modo === "trabalhos" ? "Novo trabalho" : "Nova publicação") : draft.titulo}</h2><p>{criando ? "Preencha os dados e escolha se deseja salvar como rascunho ou publicar." : "As alterações na página pública dependem do status selecionado."}</p></div>
+                <div><span className={styles.sobretitulo}>{criando ? "NOVO CONTEÚDO" : (modo === "noticias" ? "EDITANDO NOTÍCIA" : modo === "trabalhos" ? "EDITANDO TRABALHO" : "EDITANDO PUBLICAÇÃO")}</span><h2>{criando ? (modo === "noticias" ? "Nova notícia" : modo === "trabalhos" ? "Novo trabalho" : "Nova publicação") : draft.titulo}</h2><p>{criando ? "Preencha os dados e escolha se deseja salvar como rascunho ou publicar." : "As alterações na página pública dependem do status selecionado."}</p></div>
                 <span className={styles.editorTag}>{criando ? "NOVA" : `#${selecionada?.id}`}</span>
               </div>
 
