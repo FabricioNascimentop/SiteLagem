@@ -24,7 +24,7 @@ const areas = [
   },
   {
     numero: "03",
-    titulo: "Trabalhos",
+    titulo: "Paineis",
     descricao: "Organize os projetos, painéis e dashboards do laboratório.",
     href: "/editar/trabalhos",
     acao: "Gerenciar trabalhos",
